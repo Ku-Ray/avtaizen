@@ -115,6 +115,9 @@ export const castText = (work: Work, max = 3) => {
   return names.length > max ? `${names.slice(0, max).join('、')} ほか` : names.join('、');
 };
 export const workPath = (work: Work) => `/works/${work.slug}`;
+// カードの画像：pics.dmm の小さい画像（147px）と同じものを、DMM の画像サーバーの 400px で出す
+export const cardImage = (work: Work) =>
+  work.thumb.startsWith('https://pics.dmm.co.jp/') ? `${work.thumb.replace('https://pics.dmm.co.jp/', 'https://awsimgsrc.dmm.co.jp/pics_dig/')}?w=400` : work.thumb;
 // 割引率（定価があり、セールが終わっていないとき）
 export const offOf = (work: Work) =>
   work.listPrice && work.price !== undefined && work.listPrice > work.price && !saleOver(work) ? Math.round((1 - work.price / work.listPrice) * 100) : 0;

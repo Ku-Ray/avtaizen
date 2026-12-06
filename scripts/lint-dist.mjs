@@ -1,6 +1,6 @@
 // ビルド結果の検査（全ページ）。1件でも外れたら止める
 //  ・フッター：PR表記・18歳未満のお断り・FANZA Webサービスのクレジット
-//  ・画像は DMM の画像サーバー（pics.dmm.co.jp）と自前の /favicon.svg だけ
+//  ・画像は DMM の画像サーバー（pics.dmm.co.jp・カードの 400px は awsimgsrc.dmm.co.jp/pics_dig/）と自前の /favicon.svg だけ
 //  ・外へのリンクは FANZA の広告リンク（al.fanza.co.jp・サイト用 ID）と DMM の画像・クレジットだけ（DMM API 規約 第9条(4)(5)：DMM 以外の広告を置かない）
 //  ・DMM の売り場への直リンク0本（成果がつかない）・広告リンクの rel
 //  ・サンプル動画の埋め込み先は DMM・サイト用 ID
@@ -20,7 +20,7 @@ for (const file of htmlFiles(DIST)) {
   if (!html.includes('18歳未満のかたはご利用いただけません')) errors.push('18歳未満のお断りの一文がない');
   if (!html.includes('Powered by FANZA Webサービス')) errors.push('FANZA Webサービスのクレジットがない');
   for (const [, src] of html.matchAll(/<img[^>]+src="([^"]+)"/g)) {
-    if (!src.startsWith('https://pics.dmm.co.jp/') && src !== '/favicon.svg') errors.push(`許可外の画像：${src.slice(0, 80)}`);
+    if (!src.startsWith('https://pics.dmm.co.jp/') && !src.startsWith('https://awsimgsrc.dmm.co.jp/pics_dig/') && src !== '/favicon.svg') errors.push(`許可外の画像：${src.slice(0, 80)}`);
   }
   for (const [tag, href] of html.matchAll(/<a\b[^>]*?\bhref="(https?:\/\/[^"]+)"[^>]*>/g)) {
     let url;

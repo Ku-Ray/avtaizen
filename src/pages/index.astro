@@ -3,7 +3,7 @@
 import Base from '../layouts/Base.astro';
 import TileGrid from '../components/TileGrid.astro';
 import HeroCarousel, { type Slide } from '../components/HeroCarousel.astro';
-import { actresses, byDate, byRank, genres, isUpcoming, isVR, jpDate, makers, offOf, saleOver, today, weekday, works, type Work } from '../lib/data';
+import { actresses, cardImage, byDate, byRank, genres, isUpcoming, isVR, jpDate, makers, offOf, saleOver, today, weekday, works, type Work } from '../lib/data';
 import { priceDrop } from '../lib/prices';
 import { SCHOOL_THEME } from '../../scripts/lib/minor.mjs';
 import { SITE } from '../site';
@@ -20,7 +20,7 @@ const topMakers = [...makers.values()].sort((a, b) => b.works.length - a.works.l
 
 // トップのバナー：数字と画像は毎朝のデータから。画像は学校の設定の作品を使わない
 const school = (work: Work) => SCHOOL_THEME.some((word) => work.title.includes(word) || work.genres.some((genre) => genre.name.includes(word)));
-const covers = (list: Work[]) => list.filter((work) => !school(work)).slice(0, 3).map((work) => work.thumb);
+const covers = (list: Work[]) => list.filter((work) => !school(work)).slice(0, 3).map(cardImage);
 const allSale = released.filter((work) => offOf(work) > 0 && !saleOver(work));
 const maxOff = allSale.reduce((max, work) => Math.max(max, offOf(work)), 0);
 const endingSoon = allSale.filter((work) => work.sale?.end && Date.parse(`${work.sale.end.replace(' ', 'T')}+09:00`) - Date.now() < 86_400_000).length;

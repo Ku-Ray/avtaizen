@@ -1,6 +1,6 @@
 ---
 // ランキングの1行：順位・パッケージ・品番と作品名・出演・評価・価格・セールの残り・ボタン
-import { hasLabelPage, offOf, priceText, saleEndIso, saleOver, workPath, type Work } from '../lib/data';
+import { hasLabelPage, offOf, priceText, saleEndIso, saleOver, workPath, type Work, cardImage } from '../lib/data';
 import { mdLabel } from '../lib/prices';
 import SampleButton from './SampleButton.astro';
 
@@ -12,7 +12,7 @@ const showEnd = endIso && !saleOver(work) && off > 0;
 <li class:list={['rank-row', rank <= 3 && `is-top${rank}`]}>
   <div class="rank-row__no">{rank}<small>位</small></div>
   <a class="rank-row__img" href={workPath(work)}>
-    <img src={work.thumb} alt={`${work.code} ${work.title}`} loading={rank <= 4 ? 'eager' : 'lazy'} decoding="async" width="147" height="200" />
+    <img src={cardImage(work)} alt={`${work.code} ${work.title}`} loading={rank <= 4 ? 'eager' : 'lazy'} decoding="async" width="400" height="544" />
   </a>
   <div class="rank-row__body">
     <p class="rank-row__title"><a href={workPath(work)}><span class="rank-row__code">{work.code}</span> {work.title}</a></p>

@@ -1,7 +1,7 @@
 ---
 // 作品カード：パッケージ → バッジ（順位・割引・昨日より↓・記録上の最安値・セールの残り）→ 品番 → 作品名 → 出演 → レーベル → 価格の行 → 前回のセール → ボタン2つ
 // 画像は加工しない（DMM 規約）。バッジは画像に重ねず、画像の下に出す。セールの残り時間はブラウザで数える（Base.astro）
-import { castText, hasLabelPage, offOf, saleEndIso, saleOver, workPath, type Work } from '../lib/data';
+import { castText, hasLabelPage, offOf, saleEndIso, saleOver, workPath, type Work, cardImage } from '../lib/data';
 import { atRecordMin, mdLabel, priceDrop, priceStats } from '../lib/prices';
 import SampleButton from './SampleButton.astro';
 import WorkFacts from './WorkFacts.astro';
@@ -16,7 +16,7 @@ const showEnd = endIso && !saleOver(work) && off > 0 && Date.parse(endIso) - Dat
 ---
 <article class="work-tile" data-date={work.date} data-price={work.price ?? ''} data-review={work.reviewAverage ?? 0} data-off={off}>
   <a class="work-tile__media" href={workPath(work)}>
-    <img src={work.thumb} alt={`${work.code} ${work.title}`} width="147" height="200" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    <img src={cardImage(work)} alt={`${work.code} ${work.title}`} width="400" height="544" loading={eager ? 'eager' : 'lazy'} decoding="async" />
   </a>
   <div class="work-tile__body">
     {(rank || off > 0 || drop || recordMin || showEnd) && (

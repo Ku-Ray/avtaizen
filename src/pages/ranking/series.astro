@@ -2,7 +2,7 @@
 // シリーズの人気ランキング：FANZA の人気順で上位1,000本に入った作品を、順位が高いほど大きい点数にしてシリーズごとに足す
 import Base from '../../layouts/Base.astro';
 import RankingTabs from '../../components/RankingTabs.astro';
-import { byRank, hasSeriesPage, isUpcoming, jpDate, rankedAt, seriesMap } from '../../lib/data';
+import { byRank, cardImage, hasSeriesPage, isUpcoming, jpDate, rankedAt, seriesMap } from '../../lib/data';
 
 const TOP = 1000;
 const rows = [...seriesMap.values()]
@@ -25,7 +25,7 @@ const asOf = rankedAt ? `${jpDate(rankedAt)}時点` : '';
       <li class:list={['series-rank__item', index < 3 && `is-top${index + 1}`]}>
         <a href={`/series/${row.group.id}`}>
           <span class="series-rank__no">{index + 1}<small>位</small></span>
-          <img src={row.hits[0].thumb} alt="" loading={index < 4 ? 'eager' : 'lazy'} decoding="async" width="147" height="200" />
+          <img src={cardImage(row.hits[0])} alt="" loading={index < 4 ? 'eager' : 'lazy'} decoding="async" width="400" height="544" />
           <span class="series-rank__body">
             <span class="series-rank__name">{row.group.name}</span>
             <span class="series-rank__meta">人気上位に <b>{row.hits.length}本</b>・カタログに{row.group.works.length}本</span>

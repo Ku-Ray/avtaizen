@@ -25,7 +25,7 @@ const esc = (text: string) => text.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)
           <span class="hero-slide__cta">{slide.cta} ›</span>
         </span>
         <span class="hero-slide__imgs">
-          {slide.images.slice(0, 3).map((src) => <img src={src} alt="" width="147" height="200" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />)}
+          {slide.images.slice(0, 3).map((src) => <img src={src} alt="" width="400" height="544" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />)}
         </span>
       </a>
     ))}
