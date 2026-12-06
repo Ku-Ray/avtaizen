@@ -1,7 +1,7 @@
 ---
 // 発売日のページ（/date/2026-12-06：その日の全作品）と月のカレンダー（/date/2026-12）
 import Base from '../../layouts/Base.astro';
-import WorkGrid from '../../components/WorkGrid.astro';
+import TileGrid from '../../components/TileGrid.astro';
 import Calendar from '../../components/Calendar.astro';
 import { byDate, byRank, jpDate, today, weekday } from '../../lib/data';
 import { monthLabel, months } from '../../lib/calendar';
@@ -30,7 +30,7 @@ const description = kind === 'day'
     <>
       <h1 class="page-title">{jpDate(key)}（{weekday(key)}）{future ? '発売予定' : '発売'}の作品</h1>
       <p class="page-lead">{list.length}本・人気順</p>
-      <section class="section"><WorkGrid works={list} eager={6} /></section>
+      <section class="section"><TileGrid works={list} eager={6} /></section>
       <section class="section"><h2>{monthLabel(month)}のカレンダー</h2><Calendar month={month} /></section>
     </>
   ) : (

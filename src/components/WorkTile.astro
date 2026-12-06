@@ -1,0 +1,42 @@
+---
+// 作品カード：パッケージ → バッジ（順位・割引・昨日より↓・記録上の最安値・セールの残り）→ 品番 → 作品名 → 出演 → レーベル → 価格の行 → 前回のセール → ボタン2つ
+// 画像は加工しない（DMM 規約）。バッジは画像に重ねず、画像の下に出す。セールの残り時間はブラウザで数える（Base.astro）
+import { castText, hasLabelPage, offOf, saleEndIso, saleOver, workPath, type Work } from '../lib/data';
+import { atRecordMin, mdLabel, priceDrop, priceStats } from '../lib/prices';
+import SampleButton from './SampleButton.astro';
+import WorkFacts from './WorkFacts.astro';
+
+const { work, rank, eager = false } = Astro.props as { work: Work; rank?: number; eager?: boolean };
+const off = offOf(work);
+const drop = priceDrop(work.cid);
+const recordMin = atRecordMin(work.cid);
+const lastSale = priceStats(work.cid)?.lastSale;
+const endIso = saleEndIso(work);
+const showEnd = endIso && !saleOver(work) && off > 0 && Date.parse(endIso) - Date.now() < 7 * 86_400_000;
+---
+<article class="work-tile" data-date={work.date} data-price={work.price ?? ''} data-review={work.reviewAverage ?? 0} data-off={off}>
+  <a class="work-tile__media" href={workPath(work)}>
+    <img src={work.thumb} alt={`${work.code} ${work.title}`} width="147" height="200" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  </a>
+  <div class="work-tile__body">
+    {(rank || off > 0 || drop || recordMin || showEnd) && (
+      <div class="deal">
+        {rank && <span class="deal__rank">{rank}位</span>}
+        {off > 0 && <span class="deal__off">-{off}%</span>}
+        {drop && <span class="deal__drop">昨日より{(drop.from - drop.to).toLocaleString('ja-JP')}円↓</span>}
+        {recordMin && off > 0 && <span class="deal__min">記録上の最安値</span>}
+        {showEnd && <span class="deal__end" data-end={endIso}>{mdLabel(work.sale!.end)} {work.sale!.end.slice(11, 16)}まで</span>}
+      </div>
+    )}
+    <p class="work-tile__code">{work.code}</p>
+    <h3 class="work-tile__title"><a href={workPath(work)}>{work.title}</a></h3>
+    {work.actresses.length > 0 && <p class="work-tile__cast">{castText(work, 2)}</p>}
+    {work.label && <p class="work-tile__label">{hasLabelPage(work.label.id) ? <a href={`/label/${work.label.id}`}>{work.label.name}</a> : work.label.name}</p>}
+    <WorkFacts work={work} />
+    {lastSale && <p class="work-tile__sale">前回のセール：{mdLabel(lastSale.begin)}〜{lastSale.end ? mdLabel(lastSale.end) : ''}</p>}
+    <div class="work-tile__actions">
+      <SampleButton work={work} />
+      <a class="work-tile__cta" href={work.url} target="_blank" rel="sponsored nofollow noopener">{work.price !== undefined ? `FANZAで見る ${work.price.toLocaleString('ja-JP')}円` : 'FANZAで見る'}</a>
+    </div>
+  </div>
+</article>

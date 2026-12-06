@@ -1,12 +1,14 @@
 // DMM Webサービス API から作品を取って data/works.json に貯める（AV大全）
 //   全件：node --env-file=.env scripts/fetch.mjs full    … 直近 DAYS 日＋発売前を人気順で全部（人気の順位もここで付く）
-//   毎日：node --env-file=.env scripts/fetch.mjs daily   … 直近45日＋発売前を新しい順で取り直す＋古い月を1つずつ回して取り直す
+//   毎日：node --env-file=.env scripts/fetch.mjs daily   … full と同じく全部取る（価格の記録を全作品で毎日つけるため）。見放題の一覧は7日おき
+//   手早く：node --env-file=.env scripts/fetch.mjs quick … 直近45日＋発売前を新しい順で取り直す＋古い月を1つずつ回して取り直す（価格の記録は取れた作品だけ）
 // data/ は gitignore・公開フォルダの外（DMM API 規約 第9条1項(8)：取得データを公開の場所に置かない）
 // 1リクエストごとに1秒あける
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import { slugFor } from './lib/code.mjs';
+import { openPrices, recordPrices } from './lib/prices.mjs';
 
 const ENDPOINT = 'https://api.dmm.com/affiliate/v3/ItemList';
 const HITS = 100;
@@ -14,6 +16,8 @@ const MAX_OFFSET = 50000; // API の offset の上限
 const DAYS = Number(process.env.CATALOG_DAYS ?? 365); // カタログに入れる過去の日数（inode の予算で決める。README）
 const STORE = 'data/works.json';
 const SLUGS = 'data/slugs.json';
+const SUBSCRIPTION = 'data/subscription.json'; // 見放題ch デラックス（monthly/premium）に入っている作品の content_id
+const SUBSCRIPTION_DAYS = 7; // 見放題の一覧を取り直す間隔
 
 const jstDate = (ms = Date.now()) => new Date(ms + 9 * 3_600_000).toISOString().slice(0, 10);
 const number = (value) => {
@@ -28,7 +32,7 @@ const minutes = (volume) => {
 const ref = (list) => (list?.[0] ? { id: String(list[0].id), name: list[0].name } : undefined);
 const refs = (list) => (list ?? []).map((entry) => ({ id: String(entry.id), name: entry.name, ...(entry.ruby ? { ruby: entry.ruby } : {}) }));
 
-export function normalize(item, now = new Date()) {
+export function normalize(item, now = new Date(), subscription = new Set()) {
   const info = item.iteminfo ?? {};
   const sample = item.sampleMovieURL ?? {};
   const campaign = (item.campaign ?? []).find((row) => new Date(row.date_begin) <= now && now <= new Date(row.date_end));
@@ -48,7 +52,8 @@ export function normalize(item, now = new Date()) {
     listPrice: number(item.prices?.list_price),
     priceFrom: /[~〜]/.test(String(item.prices?.price ?? '')),
     deliveries: (item.prices?.deliveries?.delivery ?? []).map((row) => ({ type: row.type, price: number(row.price) })),
-    sale: campaign ? { title: campaign.title, end: campaign.date_end } : undefined,
+    sale: campaign ? { title: campaign.title, begin: campaign.date_begin, end: campaign.date_end } : undefined,
+    subscription: subscription.has(item.content_id),
     reviewCount: item.review?.count ?? 0,
     reviewAverage: item.review ? Number(item.review.average) : undefined,
     image: item.imageURL?.large ?? item.imageURL?.small,
@@ -59,13 +64,13 @@ export function normalize(item, now = new Date()) {
   };
 }
 
-async function fetchRange({ sort, from, to }) {
+async function fetchRange({ sort, from, to, service = 'digital', floor = 'videoa' }) {
   const { DMM_API_ID: apiId, DMM_AFFILIATE_ID: affiliateId } = process.env;
   if (!apiId || !affiliateId) throw new Error('.env に DMM_API_ID と DMM_AFFILIATE_ID がありません');
   const items = [];
   let total = 0;
   for (let offset = 1; offset <= MAX_OFFSET; offset += HITS) {
-    const params = new URLSearchParams({ api_id: apiId, affiliate_id: affiliateId, site: 'FANZA', service: 'digital', floor: 'videoa', sort, hits: String(HITS), offset: String(offset), output: 'json' });
+    const params = new URLSearchParams({ api_id: apiId, affiliate_id: affiliateId, site: 'FANZA', service, floor, sort, hits: String(HITS), offset: String(offset), output: 'json' });
     if (from) params.set('gte_date', `${from}T00:00:00`);
     if (to) params.set('lte_date', `${to}T23:59:59`);
     let result;
@@ -89,6 +94,16 @@ async function fetchRange({ sort, from, to }) {
   return { items, total };
 }
 
+// since〜today を月ごとの [from, to] に分ける
+const monthSpans = (since, today) => {
+  const spans = [];
+  for (let d = new Date(`${since.slice(0, 7)}-01T00:00:00Z`); d.toISOString().slice(0, 10) <= today; d.setUTCMonth(d.getUTCMonth() + 1, 1)) {
+    const first = d.toISOString().slice(0, 10);
+    const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+    spans.push([first < since ? since : first, last]);
+  }
+  return spans;
+};
 const load = (file, fallback) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback);
 const save = (file, data) => {
   writeFileSync(`${file}.tmp`, JSON.stringify(data));
@@ -106,16 +121,33 @@ async function main() {
   const now = new Date();
   const today = jstDate();
   const since = jstDate(Date.now() - DAYS * 86_400_000);
+  // 見放題の一覧（7日おき。取れなかったら前の一覧のまま）
+  const sub = load(SUBSCRIPTION, { fetched: '', cids: [] });
+  if (mode !== 'quick' && (!sub.fetched || Date.parse(today) - Date.parse(sub.fetched) >= SUBSCRIPTION_DAYS * 86_400_000)) {
+    try {
+      // 1年分は API の offset の上限（5万）を超えるので、月ごとに取る
+      const items = [];
+      for (const [from, to] of monthSpans(since, today)) items.push(...(await fetchRange({ sort: 'date', from, to, service: 'monthly', floor: 'premium' })).items);
+      if (items.length >= sub.cids.length * 0.8) Object.assign(sub, { fetched: today, cids: [...new Set(items.map((item) => item.content_id))] });
+      save(SUBSCRIPTION, sub);
+      console.log(`見放題：${sub.cids.length}件`);
+    } catch (error) {
+      console.error('見放題の一覧を取れませんでした（前の一覧を使います）', error);
+    }
+  }
+  const subscription = new Set(sub.cids);
   let fetched = 0;
+  const fetchedCids = new Set();
   const put = (item, extra = {}) => {
     if (!item.imageURL?.large && !item.imageURL?.small) return;
-    const work = normalize(item, now);
+    const work = normalize(item, now, subscription);
+    fetchedCids.add(work.cid);
     const old = byCid.get(work.cid);
     byCid.set(work.cid, { ...work, rank: old?.rank, ...extra });
     fetched += 1;
   };
 
-  if (mode === 'full') {
+  if (mode === 'full' || mode === 'daily') {
     // 人気順で全部。順位（rank）はこの取得の並び。途中で並びが動いて漏れた作品は、続けて新しい順で月ごとに拾う
     const { items, total } = await fetchRange({ sort: 'rank', from: since });
     items.forEach((item, index) => put(item, { rank: index + 1 }));
@@ -165,6 +197,11 @@ async function main() {
   store.updatedAt = now.toISOString();
   save(STORE, store);
   save(SLUGS, slugs);
+  // 価格の記録（その日に取れた作品だけ）
+  const prices = openPrices();
+  const changed = recordPrices(prices, works.filter((work) => fetchedCids.has(work.cid)), today);
+  prices.close();
+  console.log(`価格の記録：${fetchedCids.size}件・値が変わった ${changed}件`);
   // その日のデータの控え。14日分だけ残す（サーバーの容量）
   writeFileSync(`data/archive/${today}.json.gz`, gzipSync(JSON.stringify(works)));
   for (const file of readdirSync('data/archive').filter((name) => name.endsWith('.json.gz')).sort().slice(0, -14)) rmSync(`data/archive/${file}`);

@@ -1,7 +1,8 @@
 ---
 // 女優ページ（出演作のある全員）。発売予定・人気の作品・全作品（新しい順）
 import Base from '../../layouts/Base.astro';
-import WorkGrid from '../../components/WorkGrid.astro';
+import TileGrid from '../../components/TileGrid.astro';
+import ActressStats from '../../components/ActressStats.astro';
 import { actresses, byRank, isUpcoming, jpDate, type Group } from '../../lib/data';
 
 export function getStaticPaths() {
@@ -21,19 +22,20 @@ const description = `${group.name}${group.ruby ? `（${group.ruby}）` : ''}のF
   {upcoming.length > 0 && (
     <section class="section">
       <h2>発売予定</h2>
-      <WorkGrid works={upcoming} eager={6} />
+      <TileGrid works={upcoming} eager={6} />
     </section>
   )}
   {popular.length >= 4 && (
     <section class="section">
       <h2>人気の作品</h2>
-      <WorkGrid works={popular} ranked eager={upcoming.length ? 0 : 6} />
+      <TileGrid works={popular} ranked eager={upcoming.length ? 0 : 6} />
     </section>
   )}
+  <ActressStats group={group} />
   {released.length > 0 && (
     <section class="section">
       <h2>全作品（新しい順）</h2>
-      <WorkGrid works={released} eager={upcoming.length || popular.length >= 4 ? 0 : 6} />
+      <TileGrid works={released} eager={upcoming.length || popular.length >= 4 ? 0 : 6} sortable />
     </section>
   )}
 </Base>

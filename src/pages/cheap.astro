@@ -1,0 +1,19 @@
+---
+// 安い作品（今の価格が300円以下）。安い順、同じ値段なら人気順に最大120本
+import Base from '../layouts/Base.astro';
+import TileGrid from '../components/TileGrid.astro';
+import { isUpcoming, jpDate, updatedAt, works } from '../lib/data';
+
+const MAX = 120;
+const LIMIT = 300;
+const cheap = works.filter((work) => !isUpcoming(work) && work.price !== undefined && work.price <= LIMIT).sort((a, b) => a.price! - b.price! || (a.rank ?? 1e9) - (b.rank ?? 1e9));
+const asOf = updatedAt ? jpDate(new Date(Date.parse(updatedAt) + 9 * 3_600_000).toISOString().slice(0, 10)) : '';
+---
+<Base title={`300円以下で買えるFANZAのAV（${cheap.length.toLocaleString()}本）安い順`} description={`FANZAで今300円以下で買えるAV${cheap.length.toLocaleString()}本から、安い順に${Math.min(MAX, cheap.length)}本。定価・セール・無料サンプル動画つき。毎日更新。`} crumbs={[{ name: '300円以下' }]}>
+  <h1 class="page-title">300円以下の作品</h1>
+  <p class="page-lead">{cheap.length.toLocaleString()}本（{asOf}時点・カタログの直近1年の作品）。安い順、同じ値段は人気順に{Math.min(MAX, cheap.length)}本</p>
+  <section class="section">
+    <TileGrid works={cheap.slice(0, MAX)} sortable initial="price" eager={4} />
+  </section>
+  <p class="muted">価格とセールは変わります。買う前にFANZAの作品ページで確かめてください。</p>
+</Base>

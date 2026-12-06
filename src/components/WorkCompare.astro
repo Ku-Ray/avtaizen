@@ -1,0 +1,23 @@
+---
+// 作品の比べる表（データから作る）：作品・収録時間・価格・セール・見放題・評価
+import { offOf, priceText, workPath, type Work } from '../lib/data';
+
+const { works, current } = Astro.props as { works: Work[]; current?: string };
+---
+<div class="table-scroll">
+  <table class="compare">
+    <thead><tr><th>作品</th><th>収録時間</th><th>価格</th><th>セール</th><th>見放題</th><th>評価</th></tr></thead>
+    <tbody>
+      {works.map((work) => (
+        <tr class:list={[work.cid === current && 'is-current']}>
+          <td>{work.cid === current ? <strong>{work.code}（このページ）</strong> : <a href={workPath(work)}>{work.code}</a>}<br /><span class="compare__title">{work.title.length > 30 ? `${work.title.slice(0, 30)}…` : work.title}</span></td>
+          <td>{work.minutes ? `${work.minutes}分` : '—'}</td>
+          <td>{priceText(work) || '—'}</td>
+          <td>{offOf(work) > 0 ? `${offOf(work)}%OFF` : '—'}</td>
+          <td>{work.subscription ? 'あり' : '—'}</td>
+          <td>{work.reviewCount > 0 && work.reviewAverage !== undefined ? `★${work.reviewAverage.toFixed(1)}（${work.reviewCount}件）` : '—'}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

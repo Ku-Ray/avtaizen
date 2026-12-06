@@ -1,4 +1,4 @@
-# 毎朝 作品データを更新して公開する（AV大全）。リポジトリは非公開
+# 毎朝 作品データを更新して公開する（AV大全）。daily も全件を取る（価格の記録を全作品で毎日つけるため）
 # data/ はリポジトリに入れず、サーバーの公開フォルダの外（~/avtaizen-data）に置く（DMM API 規約 第9条1項(8)）
 # Secrets：DMM_API_ID / DMM_AFFILIATE_ID / DEPLOY_SSH_KEY / DEPLOY_REMOTE（user@host）/ DEPLOY_HOST
 # 定時：サーバーの cron が workflow_dispatch で起こす（ops/README.md）。Mac は基本閉じている
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'daily（毎日）か full（全件・人気順の取り直し）'
+        description: 'daily（毎日・全件）／ full（全件）／ quick（直近だけ）'
         default: daily
 concurrency: daily
 jobs:

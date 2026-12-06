@@ -1,8 +1,8 @@
 ---
 // トップ：品番検索・今日の発売・発売予定の人気・人気ランキング・女優・入口
 import Base from '../layouts/Base.astro';
-import WorkGrid from '../components/WorkGrid.astro';
-import { actresses, byDate, byRank, genres, isUpcoming, jpDate, makers, today, weekday, works } from '../lib/data';
+import TileGrid from '../components/TileGrid.astro';
+import { actresses, byDate, byRank, genres, isUpcoming, jpDate, makers, offOf, today, weekday, works } from '../lib/data';
 import { SITE } from '../site';
 
 const released = works.filter((work) => !isUpcoming(work));
@@ -11,6 +11,7 @@ const todays = [...(byDate.get(latestDate) ?? [])].sort(byRank).slice(0, 12);
 const upcoming = works.filter(isUpcoming).sort(byRank).slice(0, 12);
 const popular = released.filter((work) => work.rank !== undefined && work.date >= new Date(Date.parse(today) - 30 * 86_400_000).toISOString().slice(0, 10)).sort(byRank).slice(0, 12);
 const hotActresses = [...actresses.values()].filter((g) => g.works.some((w) => w.date >= new Date(Date.parse(today) - 60 * 86_400_000).toISOString().slice(0, 10))).sort((a, b) => Math.min(...a.works.map((w) => w.rank ?? 1e9)) - Math.min(...b.works.map((w) => w.rank ?? 1e9))).slice(0, 40);
+const onSale = released.filter((work) => offOf(work) > 0).sort((a, b) => offOf(b) - offOf(a) || b.reviewCount - a.reviewCount).slice(0, 10);
 const topGenres = [...genres.values()].sort((a, b) => b.works.length - a.works.length).slice(0, 30);
 const topMakers = [...makers.values()].sort((a, b) => b.works.length - a.works.length).slice(0, 20);
 ---
@@ -22,19 +23,26 @@ const topMakers = [...makers.values()].sort((a, b) => b.works.length - a.works.l
   </section>
   <section class="section">
     <h2>{jpDate(latestDate)}（{weekday(latestDate)}）発売の作品</h2>
-    <WorkGrid works={todays} eager={6} />
+    <TileGrid works={todays} eager={6} />
     <p class="section__more"><a href={`/date/${latestDate}`}>この日の作品をすべて見る（{byDate.get(latestDate)?.length ?? 0}本）›</a></p>
   </section>
   <section class="section">
     <h2>発売予定の人気作</h2>
-    <WorkGrid works={upcoming} />
+    <TileGrid works={upcoming} />
     <p class="section__more"><a href="/upcoming">発売予定をすべて見る ›</a></p>
   </section>
   <section class="section">
     <h2>人気の新作（30日以内）</h2>
-    <WorkGrid works={popular} ranked />
+    <TileGrid works={popular} ranked />
     <p class="section__more"><a href="/ranking">人気ランキング ›</a></p>
   </section>
+  {onSale.length > 0 && (
+    <section class="section">
+      <h2>セール中（割引率の高い順）</h2>
+      <TileGrid works={onSale} />
+      <p class="section__more"><a href="/sale">セール中の作品をすべて見る ›</a> ／ <a href="/cheap">300円以下の作品 ›</a></p>
+    </section>
+  )}
   <section class="section">
     <h2>人気の女優</h2>
     <ul class="names">{hotActresses.map((g) => <li><a href={`/actress/${g.id}`}>{g.name}</a><small>{g.works.length}本</small></li>)}</ul>

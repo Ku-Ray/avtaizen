@@ -1,0 +1,15 @@
+---
+// ▶サンプルのボタン。押すとページ内のモーダル（Base.astro）で FANZA 公式のプレイヤーを開く。動画が無い作品はサンプル画像だけ
+import { priceText, type Work } from '../lib/data';
+
+const { work, label = '▶ サンプル（無料）', className = 'work-tile__sub', placement = 'tile_play' } = Astro.props as { work: Work; label?: string; className?: string; placement?: string };
+// サンプル画像の URL は「…jp-1.jpg」「…jp-2.jpg」と番号だけ違うことが多いので、頭の部分と枚数だけ書く（ページを軽く）
+const list = work.samples.slice(0, 8);
+const head = list[0]?.match(/^(https:\/\/pics\.dmm\.co\.jp\/.+jp-)1\.jpg$/)?.[1];
+const compact = head && list.every((src, i) => src === `${head}${i + 1}.jpg`);
+const images = compact ? { 'data-sample-base': head, 'data-sample-count': list.length } : { 'data-sample-images': list.join(' ') };
+const cta = priceText(work) ? `FANZAで見る（${priceText(work)}）` : 'FANZAで見る';
+---
+{(work.movie || work.samples.length > 0) && (
+  <button type="button" class={className} data-sample-src={work.movie ?? ''} {...images} data-sample-title={`${work.code} ${work.title}`} data-sample-href={work.url} data-sample-cta={cta} data-placement={placement}>{label}</button>
+)}

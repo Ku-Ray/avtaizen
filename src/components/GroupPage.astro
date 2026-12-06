@@ -1,7 +1,7 @@
 ---
 // メーカー・レーベル・シリーズ・ジャンルの作品一覧（新しい順・60本ずつ）。発売予定は1ページ目の上に
 import Base from '../layouts/Base.astro';
-import WorkGrid from './WorkGrid.astro';
+import TileGrid from './TileGrid.astro';
 import Pager from './Pager.astro';
 import { isUpcoming, type Group, type Work } from '../lib/data';
 
@@ -25,12 +25,12 @@ const parent = { maker: '/maker', label: '/maker', series: '/maker', genre: '/ge
   {upcoming.length > 0 && (
     <section class="section">
       <h2>発売予定</h2>
-      <WorkGrid works={upcoming.slice(0, 60)} eager={6} />
+      <TileGrid works={upcoming.slice(0, 60)} eager={6} />
     </section>
   )}
   <section class="section">
     <h2>{page === 1 ? '新しい順' : `新しい順（${page}ページ目）`}</h2>
-    <WorkGrid works={released} eager={upcoming.length ? 0 : 6} />
+    <TileGrid works={released} eager={upcoming.length ? 0 : 6} sortable />
     <Pager base={base} page={page} pages={pages} />
   </section>
 </Base>

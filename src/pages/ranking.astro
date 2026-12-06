@@ -1,16 +1,19 @@
 ---
 // 人気ランキング（FANZA の人気順）。30日以内の新作と、直近1年
 import Base from '../layouts/Base.astro';
-import WorkGrid from '../components/WorkGrid.astro';
-import { byRank, isUpcoming, jpDate, rankedAt, today, works } from '../lib/data';
+import RankRow from '../components/RankRow.astro';
+import { byRank, isUpcoming, isVR, jpDate, rankedAt, today, works } from '../lib/data';
 const ranked = works.filter((work) => !isUpcoming(work) && work.rank !== undefined).sort(byRank);
 const since = new Date(Date.parse(today) - 30 * 86_400_000).toISOString().slice(0, 10);
 const recent = ranked.filter((work) => work.date >= since).slice(0, 60);
 const year = ranked.slice(0, 60);
+const vr = ranked.filter(isVR).slice(0, 30);
 ---
 <Base title="AV人気ランキング（新作・直近1年）" description="FANZAの人気順をもとにしたAVの人気ランキング。30日以内に発売の新作と、直近1年の作品の上位60本。" crumbs={[{ name: '人気ランキング' }]}>
   <h1 class="page-title">人気ランキング</h1>
   <p class="page-lead">FANZAの人気順（{rankedAt ? `${jpDate(rankedAt)}時点` : ''}）</p>
-  <section class="section"><h2>新作（30日以内に発売）</h2><WorkGrid works={recent} ranked eager={6} /></section>
-  <section class="section"><h2>直近1年</h2><WorkGrid works={year} ranked /></section>
+  <nav class="tabs" aria-label="ランキングの種類"><a href="#new">新作</a><a href="#year">直近1年</a><a href="#vr">VR</a><a href="/sale">セール中</a></nav>
+  <section class="section" id="new"><h2>新作（30日以内に発売）</h2><ol class="rank-list">{recent.map((work, index) => <RankRow work={work} rank={index + 1} />)}</ol></section>
+  <section class="section" id="year"><h2>直近1年</h2><ol class="rank-list">{year.map((work, index) => <RankRow work={work} rank={index + 1} />)}</ol></section>
+  {vr.length > 0 && <section class="section" id="vr"><h2>VR（直近1年）</h2><ol class="rank-list">{vr.map((work, index) => <RankRow work={work} rank={index + 1} />)}</ol></section>}
 </Base>

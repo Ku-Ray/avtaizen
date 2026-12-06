@@ -31,7 +31,12 @@ for (const file of htmlFiles(DIST)) {
       if (!/rel="sponsored nofollow noopener"/.test(tag)) errors.push('広告リンクの rel がない');
     }
   }
-  for (const [, src] of html.matchAll(/data-src="([^"]+)"/g)) {
+  // モーダルで開くサンプル（動画は DMM のプレイヤー・画像は pics.dmm だけ）
+  for (const [, list] of html.matchAll(/data-sample-images="([^"]*)"/g)) {
+    for (const src of list.split(' ').filter(Boolean)) if (!src.startsWith('https://pics.dmm.co.jp/')) errors.push(`許可外のサンプル画像：${src.slice(0, 80)}`);
+  }
+  for (const [, base] of html.matchAll(/data-sample-base="([^"]*)"/g)) if (!base.startsWith('https://pics.dmm.co.jp/')) errors.push(`許可外のサンプル画像：${base.slice(0, 80)}`);
+  for (const [, src] of html.matchAll(/data-(?:sample-)?src="([^"]+)"/g)) {
     const url = new URL(src.replace(/&amp;/g, '&'));
     if (!/(^|\.)dmm\.co\.jp$/.test(url.hostname)) errors.push(`サンプル動画の埋め込み先が DMM でない：${src.slice(0, 60)}`);
     if (/affi_id=/.test(src) && !src.includes(`affi_id=${affiliateId}`)) errors.push('サンプル動画の ID がサイト用でない');

@@ -1,5 +1,5 @@
 #!/bin/bash
-# サーバーの cron から AV大全 の毎朝の処理（daily.yml）を起こす。月曜は full（人気順の取り直し）
+# サーバーの cron から AV大全 の毎朝の処理（daily.yml）を起こす。daily も full も全件を取る（月曜の full は名前だけの違い）
 #   置き場所：サーバーの ~/bin/avtaizen_dispatch.sh。cron：0 5 * * * $HOME/bin/avtaizen_dispatch.sh
 #   鍵：~/.x_dispatch_token（GitHub の token。このリポジトリの Actions に書き込める権限が要る）
 TOKEN_FILE="$HOME/.x_dispatch_token"

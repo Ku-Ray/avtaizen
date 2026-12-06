@@ -23,7 +23,8 @@ export interface Work {
   listPrice?: number;
   priceFrom: boolean;
   deliveries: { type: string; price?: number }[];
-  sale?: { title: string; end: string };
+  sale?: { title: string; begin?: string; end: string };
+  subscription?: boolean; // 見放題ch デラックスの対象
   reviewCount: number;
   reviewAverage?: number;
   image: string;
@@ -42,6 +43,7 @@ const slugs: Record<string, string> = read(SAMPLE ? 'scripts/sample/slugs.json' 
 // API のリンクは API 用 ID（末尾 -990〜-999）で返るので、サイト用 ID に付け替える
 const toSiteId = (url = '') => url.replace(/(af_id|affi_id)=[^&/]+-99\d/, `$1=${SITE.affiliateId}`);
 
+const named = (ref?: Ref) => (ref && !/^[-－ー\s]*$/.test(ref.name) ? ref : undefined);
 export const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
 export const updatedAt: string = raw.updatedAt;
 export const rankedAt: string = raw.rankedAt ?? '';
@@ -52,6 +54,10 @@ export const works: Work[] = (raw.works as Work[])
     slug: slugs[work.cid] ?? work.cid,
     code: codeOf(work.cid),
     url: toSiteId(work.url),
+    // 「----」は API の空の印。名前の無いレーベル・シリーズは無いものとして扱う
+    maker: named(work.maker),
+    label: named(work.label),
+    series: named(work.series),
     movie: work.movie ? toSiteId(work.movie) : undefined,
   }))
   .sort((a, b) => b.date.localeCompare(a.date) || a.code.localeCompare(b.code));
@@ -109,6 +115,17 @@ export const castText = (work: Work, max = 3) => {
   return names.length > max ? `${names.slice(0, max).join('、')} ほか` : names.join('、');
 };
 export const workPath = (work: Work) => `/works/${work.slug}`;
+// 割引率（定価があり、セールが終わっていないとき）
+export const offOf = (work: Work) =>
+  work.listPrice && work.price !== undefined && work.listPrice > work.price && !saleOver(work) ? Math.round((1 - work.price / work.listPrice) * 100) : 0;
+// セールの終了（API の日時は JST）
+export const saleEndIso = (work: Work) => (work.sale?.end ? `${work.sale.end.replace(' ', 'T')}+09:00` : undefined);
+export const saleOver = (work: Work) => {
+  const end = saleEndIso(work);
+  return Boolean(end && Date.parse(end) <= Date.now());
+};
+export const priceText = (work: Work) => (work.price !== undefined ? `${yen(work.price)}${work.priceFrom ? '〜' : ''}` : '');
+export const isVR = (work: Work) => /【VR】/.test(work.title) || work.genres.some((genre) => genre.id === '6793');
 export const pageList = (list: Work[], max: number) => {
   const pages = Math.min(max, Math.ceil(list.length / PER_PAGE));
   return Array.from({ length: pages }, (_, index) => ({ page: index + 1, items: list.slice(index * PER_PAGE, (index + 1) * PER_PAGE), pages }));
