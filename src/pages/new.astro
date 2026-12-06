@@ -2,8 +2,10 @@
 // 新作：直近7日の発売日ごと（新しい順）
 import Base from '../layouts/Base.astro';
 import TileGrid from '../components/TileGrid.astro';
-import { byDate, byRank, jpDate, today, weekday } from '../lib/data';
+import { byDate, byRank, isFormatGenre, isThisWeek, jpDate, tallyRefs, today, weekday, works } from '../lib/data';
 import { monthLabel, months } from '../lib/calendar';
+// ジャンル別：直近7日の新作の本数（ジャンルのページの「今週の新作」へ）
+const byGenre = tallyRefs(works.filter(isThisWeek), (work) => work.genres.filter((genre) => !isFormatGenre(genre.name))).slice(0, 40);
 const days = [...byDate.keys()].filter((date) => date <= today).sort().reverse().slice(0, 7);
 ---
 <Base title="AV新作一覧（直近7日の発売）" description="FANZAで直近7日に発売されたAVの新作を発売日ごとに掲載。品番・出演女優・メーカー・無料サンプル動画つき。毎日更新。" crumbs={[{ name: '新作' }]}>
@@ -20,4 +22,10 @@ const days = [...byDate.keys()].filter((date) => date <= today).sort().reverse()
       </section>
     );
   })}
+  {byGenre.length > 0 && (
+    <section class="section" id="genre">
+      <h2>ジャンル別：直近7日の新作</h2>
+      <div class="chips">{byGenre.map((entry) => <a href={`/genre/${entry.id}#new`}>{entry.name}<small>{entry.n}本</small></a>)}</div>
+    </section>
+  )}
 </Base>

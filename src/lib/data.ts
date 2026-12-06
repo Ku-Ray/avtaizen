@@ -90,6 +90,32 @@ export const genres = groupBy((work) => work.genres);
 export const hasLabelPage = (id?: string) => !!id && (labels.get(id)?.works.length ?? 0) >= 2;
 export const hasSeriesPage = (id?: string) => !!id && (seriesMap.get(id)?.works.length ?? 0) >= 2;
 
+// 人気の点数：FANZA の人気順で上位1,000本に入った発売済みの作品を、順位が高いほど大きい点数にして束ごとに足す
+export const RANK_TOP = 1000;
+export const popularity = (group: Group) => {
+  const hits = group.works.filter((work) => !isUpcoming(work) && work.rank !== undefined && work.rank <= RANK_TOP).sort(byRank);
+  return { hits, score: hits.reduce((sum, work) => sum + (RANK_TOP + 1 - work.rank!), 0) };
+};
+// 束の一覧の並び：人気の点数が高い順 → 作品の多い順
+export const byPopularity = <T extends Group>(list: T[]) =>
+  list.map((group) => ({ group, ...popularity(group) })).sort((a, b) => b.score - a.score || b.group.works.length - a.group.works.length);
+// 直近7日に発売した作品
+export const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10);
+export const isThisWeek = (work: Work) => work.date >= weekAgo && work.date <= today;
+
+// 画質・形式・収録時間などの印のジャンル（ジャンル別の入口では数えない）
+export const isFormatGenre = (name: string) => /^(ハイビジョン|単体作品|独占配信|4K|4時間以上作品|VR専用|ハイクオリティVR|8KVR|サンプル動画|期間限定セール|FANZA配信限定|デジモ)$/.test(name);
+// 作品の束ごとの本数（2本以上・多い順）
+export const tallyRefs = (list: Work[], pick: (work: Work) => Ref[]) => {
+  const map = new Map<string, { id: string; name: string; n: number }>();
+  for (const work of list) for (const ref of pick(work)) {
+    const entry = map.get(ref.id) ?? { id: ref.id, name: ref.name, n: 0 };
+    entry.n += 1;
+    map.set(ref.id, entry);
+  }
+  return [...map.values()].filter((entry) => entry.n >= 2).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+};
+
 // 一覧の1ページの件数と、作るページ数の上限（それより古い作品は発売日のページからたどれる）
 export const PER_PAGE = 60;
 export const MAX_PAGES = { maker: 20, label: 20, series: 20, genre: 10 } as const;

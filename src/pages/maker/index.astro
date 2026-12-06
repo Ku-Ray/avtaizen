@@ -1,8 +1,8 @@
 ---
-// メーカーの一覧（作品の多い順）。各メーカーの下に、ページのあるレーベルを並べる
+// メーカーの一覧（人気の点数の高い順 → 作品の多い順）。各メーカーの下に、ページのあるレーベルを並べる
 import Base from '../../layouts/Base.astro';
-import { hasLabelPage, makers, works } from '../../lib/data';
-const list = [...makers.values()].sort((a, b) => b.works.length - a.works.length);
+import { byPopularity, hasLabelPage, makers, RANK_TOP, works } from '../../lib/data';
+const list = byPopularity([...makers.values()]);
 const labelsOf = new Map<string, Map<string, { id: string; name: string; n: number }>>();
 for (const work of works) {
   if (!work.maker || !work.label || !hasLabelPage(work.label.id) || work.label.name === work.maker.name) continue;
@@ -13,16 +13,16 @@ for (const work of works) {
   labelsOf.set(work.maker.id, map);
 }
 ---
-<Base title="AVメーカー・レーベル一覧" description={`FANZAで直近1年に作品のあるAVメーカー${makers.size.toLocaleString()}社とレーベルの一覧。作品の多い順。メーカーごとの新作・発売予定へ。`} crumbs={[{ name: 'メーカー' }]}>
+<Base title="AVメーカー・レーベル一覧（人気順）" description={`FANZAで直近1年に作品のあるAVメーカー${makers.size.toLocaleString()}社とレーベルの一覧。FANZAの人気上位${RANK_TOP.toLocaleString()}本に入った作品の順位から集計した人気順。メーカーごとの新作・発売予定・セール中の作品へ。`} crumbs={[{ name: 'メーカー' }]}>
   <h1 class="page-title">メーカー・レーベル一覧</h1>
-  <p class="page-lead">直近1年の作品の多い順。{makers.size.toLocaleString()}社</p>
+  <p class="page-lead">人気順：FANZAの人気順の上位{RANK_TOP.toLocaleString()}本に入った作品を、順位が高いほど大きい点数にして足しています。その下は直近1年の作品の多い順。{makers.size.toLocaleString()}社</p>
   <section class="section">
     <ol class="names">
-      {list.map((group) => {
+      {list.map(({ group, hits }) => {
         const subs = [...(labelsOf.get(group.id)?.values() ?? [])].sort((a, b) => b.n - a.n);
         return (
           <li>
-            <a href={`/maker/${group.id}`}>{group.name}</a><small>{group.works.length}本</small>
+            <a href={`/maker/${group.id}`}>{group.name}</a><small>{group.works.length}本{hits.length > 0 && `・人気上位${hits.length}本`}</small>
             {subs.length > 0 && <div class="muted">{subs.map((label, i) => (<>{i > 0 && '・'}<a href={`/label/${label.id}`}>{label.name}</a></>))}</div>}
           </li>
         );

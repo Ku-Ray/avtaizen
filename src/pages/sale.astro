@@ -1,10 +1,10 @@
 ---
 // セール中の作品（定価より安い・セールが終わっていない作品）。「今日のセール」の入口
-// 上から：開催中のキャンペーン（FANZA の名前のまま）・今日値下げ・記録上の最安値・もうすぐ終わる・女優別・メーカー別・割引率の高い順
+// 上から：開催中のキャンペーン（FANZA の名前のまま）・今日値下げ・記録上の最安値・もうすぐ終わる・女優別・メーカー別・ジャンル別・割引率の高い順
 // 文は数字だけ（評価・おすすめの文は入れない）。並べ替えはブラウザの中だけ
 import Base from '../layouts/Base.astro';
 import TileGrid from '../components/TileGrid.astro';
-import { byRank, isUpcoming, jpDate, offOf, today, updatedAt, works, type Work } from '../lib/data';
+import { byRank, isFormatGenre, isUpcoming, jpDate, offOf, today, updatedAt, works, type Work } from '../lib/data';
 import { atRecordMin, priceDrop } from '../lib/prices';
 
 const MAX = 120;
@@ -45,6 +45,7 @@ const tally = (pick: (work: Work) => { id: string; name: string }[]) => {
 };
 const byActress = tally((work) => (work.actresses.length <= 4 ? work.actresses : [])).slice(0, 40);
 const byMaker = tally((work) => (work.maker ? [work.maker] : [])).slice(0, 30);
+const byGenre = tally((work) => work.genres.filter((genre) => !isFormatGenre(genre.name))).slice(0, 40);
 // 今の価格帯
 const BANDS = [{ label: '100円以下', max: 100 }, { label: '101〜300円', max: 300 }, { label: '301〜500円', max: 500 }, { label: '501〜1,000円', max: 1000 }, { label: '1,001円以上', max: Infinity }];
 const bands = BANDS.map((band, i) => ({ ...band, n: onSale.filter((work) => work.price !== undefined && work.price <= band.max && (i === 0 || work.price > BANDS[i - 1].max)).length })).filter((band) => band.n > 0);
@@ -113,6 +114,13 @@ const ym = `${Number(today.slice(0, 4))}年${Number(today.slice(5, 7))}月`;
     <section class="section">
       <h2>メーカー別：セール中の作品</h2>
       <div class="chips">{byMaker.map((entry) => <a href={`/maker/${entry.id}`}>{entry.name}<small>{entry.n}本</small></a>)}</div>
+    </section>
+  )}
+
+  {byGenre.length > 0 && (
+    <section class="section" id="genre">
+      <h2>ジャンル別：セール中の作品</h2>
+      <div class="chips">{byGenre.map((entry) => <a href={`/genre/${entry.id}#sale`}>{entry.name}<small>{entry.n}本</small></a>)}</div>
     </section>
   )}
 

@@ -2,17 +2,10 @@
 // シリーズの人気ランキング：FANZA の人気順で上位1,000本に入った作品を、順位が高いほど大きい点数にしてシリーズごとに足す
 import Base from '../../layouts/Base.astro';
 import RankingTabs from '../../components/RankingTabs.astro';
-import { byRank, cardImage, hasSeriesPage, isUpcoming, jpDate, rankedAt, seriesMap } from '../../lib/data';
+import { byPopularity, cardImage, hasSeriesPage, jpDate, RANK_TOP as TOP, rankedAt, seriesMap } from '../../lib/data';
 
-const TOP = 1000;
-const rows = [...seriesMap.values()]
-  .filter((group) => hasSeriesPage(group.id))
-  .map((group) => {
-    const hits = group.works.filter((work) => !isUpcoming(work) && work.rank !== undefined && work.rank <= TOP).sort(byRank);
-    return { group, hits, score: hits.reduce((sum, work) => sum + (TOP + 1 - work.rank!), 0) };
-  })
+const rows = byPopularity([...seriesMap.values()].filter((group) => hasSeriesPage(group.id)))
   .filter((row) => row.hits.length > 0)
-  .sort((a, b) => b.score - a.score || b.hits.length - a.hits.length)
   .slice(0, 50);
 const asOf = rankedAt ? `${jpDate(rankedAt)}時点` : '';
 ---

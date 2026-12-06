@@ -1,15 +1,18 @@
 ---
+// シリーズの一覧：人気の点数の高い順（人気上位に入っていないシリーズは作品の多い順）
 import Base from '../../layouts/Base.astro';
-import { hasSeriesPage, seriesMap } from '../../lib/data';
-const all = [...seriesMap.values()].filter((group) => hasSeriesPage(group.id)).sort((a, b) => b.works.length - a.works.length);
+import { byPopularity, hasSeriesPage, RANK_TOP, seriesMap } from '../../lib/data';
+const all = byPopularity([...seriesMap.values()].filter((group) => hasSeriesPage(group.id)));
 const list = all.slice(0, 1000);
+const ranked = all.filter((row) => row.hits.length > 0).length;
 ---
-<Base title="AVシリーズ一覧" description={`FANZAで直近1年に2本以上の作品があるAVシリーズ${all.length.toLocaleString()}件のうち、作品の多い順に${list.length}件を掲載。`} crumbs={[{ name: 'シリーズ' }]}>
+<Base title="AVシリーズ一覧（人気順）" description={`FANZAで直近1年に2本以上の作品があるAVシリーズ${all.length.toLocaleString()}件のうち${list.length}件を人気順に掲載。FANZAの人気上位${RANK_TOP.toLocaleString()}本に入った作品の順位から集計。毎日更新。`} crumbs={[{ name: 'シリーズ' }]}>
   <h1 class="page-title">シリーズ一覧</h1>
-  <p class="page-lead">直近1年の作品の多い順</p>
+  <p class="page-lead">人気順：FANZAの人気順の上位{RANK_TOP.toLocaleString()}本に入った作品を、順位が高いほど大きい点数にして足しています（{ranked.toLocaleString()}件）。その下は直近1年の作品の多い順</p>
+  <p class="section__more"><a href="/ranking/series">シリーズ人気ランキング（上位50・画像つき）›</a></p>
   <section class="section">
     <ol class="names">
-      {list.map((group) => <li><a href={`/series/${group.id}`}>{group.name}</a><small>{group.works.length}本</small></li>)}
+      {list.map((row) => <li><a href={`/series/${row.group.id}`}>{row.group.name}</a><small>{row.group.works.length}本{row.hits.length > 0 && `・人気上位${row.hits.length}本`}</small></li>)}
     </ol>
   </section>
 </Base>
