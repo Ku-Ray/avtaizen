@@ -27,10 +27,9 @@ h1, h2, h3 { line-height: 1.4; }
 /* ヘッダー */
 .site-header { background: var(--head); color: #fff; }
 .site-header__in { display: flex; align-items: center; gap: 16px; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
-.logo { display: flex; align-items: baseline; gap: 8px; color: #fff; text-decoration: none !important; }
-.logo__mark { font-size: 24px; font-weight: 900; letter-spacing: .04em; }
-.logo__mark::first-letter { color: var(--red); }
-.logo__sub { font-size: 11px; letter-spacing: .3em; color: #aaa; }
+.logo { display: block; flex: none; line-height: 0; text-decoration: none !important; }
+.logo img { display: block; width: auto; height: 40px; }
+@media (min-width: 760px) { .logo img { height: 44px; } }
 .code-search { display: flex; flex: 1; min-width: 220px; max-width: 420px; margin-left: auto; }
 .code-search input { flex: 1; min-width: 0; border: 0; border-radius: 4px 0 0 4px; padding: 8px 10px; font-size: 15px; }
 .code-search button { border: 0; background: var(--red); color: #fff; padding: 0 16px; border-radius: 0 4px 4px 0; font-weight: 700; cursor: pointer; }
