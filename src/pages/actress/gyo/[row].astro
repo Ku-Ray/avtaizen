@@ -1,0 +1,30 @@
+---
+// 女優の50音別の一覧（読みの先頭の文字ごと）。カタログにある全員へのリンク
+import Base from '../../../layouts/Base.astro';
+import { actresses, type Group } from '../../../lib/data';
+import { OTHER, headOf, rowOf, rowsWith } from '../../../lib/kana';
+
+const ALL = rowsWith([...actresses.values()].map((group) => group.ruby));
+export function getStaticPaths() {
+  return rowsWith([...actresses.values()].map((group) => group.ruby)).map((row) => ({ params: { row: row.key } }));
+}
+const { row } = Astro.params as { row: string };
+const meta = ALL.find((entry) => entry.key === row)!;
+const list = [...actresses.values()].filter((group) => rowOf(group.ruby) === row).sort((a, b) => (a.ruby ?? a.name).localeCompare(b.ruby ?? b.name, 'ja'));
+const heads = new Map<string, Group[]>();
+for (const group of list) {
+  const head = row === OTHER.key ? 'その他' : headOf(group.ruby);
+  heads.set(head, [...(heads.get(head) ?? []), group]);
+}
+---
+<Base title={`AV女優一覧【${meta.name}】${list.length.toLocaleString()}人・名前から作品一覧へ`} description={`FANZAで直近1年に出演作のあるAV女優のうち、読みが${meta.name}の${list.length.toLocaleString()}人を50音順に掲載。名前から出演作品の一覧・新作・発売予定へ。`} crumbs={[{ name: '女優', path: '/actress' }, { name: meta.name }]}>
+  <h1 class="page-title">AV女優一覧（{meta.name}）</h1>
+  <p class="page-lead">{list.length.toLocaleString()}人・50音順（名前の横は直近1年の出演本数）</p>
+  <nav class="chips">{ALL.map((entry) => <a href={`/actress/gyo/${entry.key}`} aria-current={entry.key === row ? 'page' : undefined}>{entry.name}</a>)}</nav>
+  {[...heads.entries()].map(([head, groups]) => (
+    <section class="section">
+      <h2>{head}（{groups.length}人）</h2>
+      <ul class="names">{groups.map((group) => <li><a href={`/actress/${group.id}`}>{group.name}</a><small>{group.works.length}本</small></li>)}</ul>
+    </section>
+  ))}
+</Base>
