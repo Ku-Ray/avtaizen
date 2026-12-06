@@ -1,0 +1,39 @@
+---
+// 女優ページ（出演作のある全員）。発売予定・人気の作品・全作品（新しい順）
+import Base from '../../layouts/Base.astro';
+import WorkGrid from '../../components/WorkGrid.astro';
+import { actresses, byRank, isUpcoming, jpDate, type Group } from '../../lib/data';
+
+export function getStaticPaths() {
+  return [...actresses.values()].map((group) => ({ params: { id: group.id }, props: { group } }));
+}
+const { group } = Astro.props as { group: Group };
+const upcoming = group.works.filter(isUpcoming).reverse();
+const released = group.works.filter((work) => !isUpcoming(work));
+const popular = released.filter((work) => work.rank !== undefined).sort(byRank).slice(0, 12);
+const latest = released[0];
+const title = `${group.name}のAV出演作品一覧（${group.works.length}本）・新作と発売予定`;
+const description = `${group.name}${group.ruby ? `（${group.ruby}）` : ''}のFANZAの出演作品${group.works.length}本を新しい順に掲載。${latest ? `最新作は${jpDate(latest.date)}発売の${latest.code}。` : ''}${upcoming.length ? `発売予定${upcoming.length}本。` : ''}品番・無料サンプル動画つき。`;
+---
+<Base title={title} description={description} crumbs={[{ name: '女優', path: '/actress' }, { name: group.name }]} image={group.works[0]?.thumb}>
+  <h1 class="page-title">{group.name}の出演作品</h1>
+  <p class="page-lead">{group.ruby && <>{group.ruby}・</>}{group.works.length}本{upcoming.length > 0 && <>（発売予定 {upcoming.length}本）</>}</p>
+  {upcoming.length > 0 && (
+    <section class="section">
+      <h2>発売予定</h2>
+      <WorkGrid works={upcoming} eager={6} />
+    </section>
+  )}
+  {popular.length >= 4 && (
+    <section class="section">
+      <h2>人気の作品</h2>
+      <WorkGrid works={popular} ranked eager={upcoming.length ? 0 : 6} />
+    </section>
+  )}
+  {released.length > 0 && (
+    <section class="section">
+      <h2>全作品（新しい順）</h2>
+      <WorkGrid works={released} eager={upcoming.length || popular.length >= 4 ? 0 : 6} />
+    </section>
+  )}
+</Base>

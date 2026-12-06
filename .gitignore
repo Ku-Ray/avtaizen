@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.astro/
+data/
+.env
+.DS_Store
+scripts/sample/
+# 手元だけのメモ（リポジトリは公開）
+CLAUDE.md
+session_bridge_*.md
+依頼_*.md

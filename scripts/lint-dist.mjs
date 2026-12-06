@@ -1,0 +1,46 @@
+// ビルド結果の検査（全ページ）。1件でも外れたら止める
+//  ・フッター：PR表記・18歳未満のお断り・FANZA Webサービスのクレジット
+//  ・画像は DMM の画像サーバー（pics.dmm.co.jp）と自前の /favicon.svg だけ
+//  ・外へのリンクは FANZA の広告リンク（al.fanza.co.jp・サイト用 ID）と DMM の画像・クレジットだけ（DMM API 規約 第9条(4)(5)：DMM 以外の広告を置かない）
+//  ・DMM の売り場への直リンク0本（成果がつかない）・広告リンクの rel
+//  ・サンプル動画の埋め込み先は DMM・サイト用 ID
+import { readFileSync } from 'node:fs';
+import { htmlFiles } from './lib/walk.mjs';
+
+const DIST = process.argv[2] ?? 'dist';
+const { affiliateId } = JSON.parse(readFileSync(new URL('../src/site.json', import.meta.url), 'utf8'));
+const ALLOWED_LINK_HOSTS = new Set(['al.fanza.co.jp', 'pics.dmm.co.jp', 'affiliate.dmm.com']);
+let failed = 0;
+let checked = 0;
+for (const file of htmlFiles(DIST)) {
+  const html = readFileSync(file, 'utf8');
+  const errors = [];
+  checked += 1;
+  if (!html.includes('PR｜当サイトはアフィリエイト広告を利用しています')) errors.push('PR表記がない');
+  if (!html.includes('18歳未満のかたはご利用いただけません')) errors.push('18歳未満のお断りの一文がない');
+  if (!html.includes('Powered by FANZA Webサービス')) errors.push('FANZA Webサービスのクレジットがない');
+  for (const [, src] of html.matchAll(/<img[^>]+src="([^"]+)"/g)) {
+    if (!src.startsWith('https://pics.dmm.co.jp/') && src !== '/favicon.svg') errors.push(`許可外の画像：${src.slice(0, 80)}`);
+  }
+  for (const [tag, href] of html.matchAll(/<a\b[^>]*?\bhref="(https?:\/\/[^"]+)"[^>]*>/g)) {
+    let url;
+    try { url = new URL(href.replace(/&amp;/g, '&')); } catch { errors.push(`壊れたリンク：${href.slice(0, 60)}`); continue; }
+    if (!ALLOWED_LINK_HOSTS.has(url.hostname)) errors.push(`許可外の外部リンク：${href.slice(0, 80)}`);
+    if (url.hostname === 'al.fanza.co.jp') {
+      if (url.searchParams.get('af_id') !== affiliateId) errors.push(`広告リンクの ID がサイト用でない：${url.searchParams.get('af_id')}`);
+      if (!/rel="sponsored nofollow noopener"/.test(tag)) errors.push('広告リンクの rel がない');
+    }
+  }
+  for (const [, src] of html.matchAll(/data-src="([^"]+)"/g)) {
+    const url = new URL(src.replace(/&amp;/g, '&'));
+    if (!/(^|\.)dmm\.co\.jp$/.test(url.hostname)) errors.push(`サンプル動画の埋め込み先が DMM でない：${src.slice(0, 60)}`);
+    if (/affi_id=/.test(src) && !src.includes(`affi_id=${affiliateId}`)) errors.push('サンプル動画の ID がサイト用でない');
+  }
+  if (/-99\d(&|\/|")/.test(html) && /af(fi)?_id=[^"&/]+-99\d/.test(html)) errors.push('API 用の ID（-990〜）がページに出ている');
+  if (/<iframe/i.test(html)) errors.push('iframe が最初から入っている（サンプル動画はクリックで読み込む）');
+  for (const error of errors) console.error(`${file}: ${error}`);
+  if (errors.length) failed += 1;
+  if (failed > 50) break;
+}
+if (failed) { console.error(`lint-dist: ${failed}ページで外れ`); process.exit(1); }
+console.log(`lint-dist: OK（${checked.toLocaleString()}ページ）`);

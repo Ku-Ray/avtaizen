@@ -1,0 +1,180 @@
+// DMM Webサービス API から作品を取って data/works.json に貯める（AV大全）
+//   全件：node --env-file=.env scripts/fetch.mjs full    … 直近 DAYS 日＋発売前を人気順で全部（人気の順位もここで付く）
+//   毎日：node --env-file=.env scripts/fetch.mjs daily   … 直近45日＋発売前を新しい順で取り直す＋古い月を1つずつ回して取り直す
+// data/ は gitignore・公開フォルダの外（DMM API 規約 第9条1項(8)：取得データを公開の場所に置かない）
+// 1リクエストごとに1秒あける
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { pathToFileURL } from 'node:url';
+import { slugFor } from './lib/code.mjs';
+
+const ENDPOINT = 'https://api.dmm.com/affiliate/v3/ItemList';
+const HITS = 100;
+const MAX_OFFSET = 50000; // API の offset の上限
+const DAYS = Number(process.env.CATALOG_DAYS ?? 365); // カタログに入れる過去の日数（inode の予算で決める。README）
+const STORE = 'data/works.json';
+const SLUGS = 'data/slugs.json';
+
+const jstDate = (ms = Date.now()) => new Date(ms + 9 * 3_600_000).toISOString().slice(0, 10);
+const number = (value) => {
+  const match = String(value ?? '').replaceAll(',', '').match(/\d+/);
+  return match ? Number(match[0]) : undefined;
+};
+const minutes = (volume) => {
+  const text = String(volume ?? '');
+  const clock = text.match(/^(\d+):(\d+)/);
+  return clock ? Number(clock[1]) * 60 + Number(clock[2]) : number(text);
+};
+const ref = (list) => (list?.[0] ? { id: String(list[0].id), name: list[0].name } : undefined);
+const refs = (list) => (list ?? []).map((entry) => ({ id: String(entry.id), name: entry.name, ...(entry.ruby ? { ruby: entry.ruby } : {}) }));
+
+export function normalize(item, now = new Date()) {
+  const info = item.iteminfo ?? {};
+  const sample = item.sampleMovieURL ?? {};
+  const campaign = (item.campaign ?? []).find((row) => new Date(row.date_begin) <= now && now <= new Date(row.date_end));
+  return {
+    cid: item.content_id,
+    title: item.title,
+    url: item.affiliateURL,
+    date: item.date?.slice(0, 10),
+    minutes: minutes(item.volume),
+    actresses: refs(info.actress),
+    directors: refs(info.director),
+    maker: ref(info.maker),
+    label: ref(info.label),
+    series: ref(info.series),
+    genres: refs(info.genre).map(({ id, name }) => ({ id, name })),
+    price: number(item.prices?.price),
+    listPrice: number(item.prices?.list_price),
+    priceFrom: /[~〜]/.test(String(item.prices?.price ?? '')),
+    deliveries: (item.prices?.deliveries?.delivery ?? []).map((row) => ({ type: row.type, price: number(row.price) })),
+    sale: campaign ? { title: campaign.title, end: campaign.date_end } : undefined,
+    reviewCount: item.review?.count ?? 0,
+    reviewAverage: item.review ? Number(item.review.average) : undefined,
+    image: item.imageURL?.large ?? item.imageURL?.small,
+    thumb: item.imageURL?.small ?? item.imageURL?.large,
+    samples: item.sampleImageURL?.sample_l?.image ?? item.sampleImageURL?.sample_s?.image ?? [],
+    movie: sample.size_720_480 ?? sample.size_644_414 ?? sample.size_560_360 ?? sample.size_476_306,
+    fetched: jstDate(now.getTime()),
+  };
+}
+
+async function fetchRange({ sort, from, to }) {
+  const { DMM_API_ID: apiId, DMM_AFFILIATE_ID: affiliateId } = process.env;
+  if (!apiId || !affiliateId) throw new Error('.env に DMM_API_ID と DMM_AFFILIATE_ID がありません');
+  const items = [];
+  let total = 0;
+  for (let offset = 1; offset <= MAX_OFFSET; offset += HITS) {
+    const params = new URLSearchParams({ api_id: apiId, affiliate_id: affiliateId, site: 'FANZA', service: 'digital', floor: 'videoa', sort, hits: String(HITS), offset: String(offset), output: 'json' });
+    if (from) params.set('gte_date', `${from}T00:00:00`);
+    if (to) params.set('lte_date', `${to}T23:59:59`);
+    let result;
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        const response = await fetch(`${ENDPOINT}?${params}`);
+        if (!response.ok) throw new Error(`API ${response.status}`);
+        ({ result } = await response.json());
+        break;
+      } catch (error) {
+        if (attempt >= 4) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 5000 * attempt));
+      }
+    }
+    total = Number(result.total_count ?? 0);
+    items.push(...(result.items ?? []));
+    if ((result.items ?? []).length < HITS || items.length >= total) break;
+    if (offset % 2000 === 1) console.log(`  ${sort} ${from ?? ''}〜${to ?? ''}：${items.length}/${total}`);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  return { items, total };
+}
+
+const load = (file, fallback) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback);
+const save = (file, data) => {
+  writeFileSync(`${file}.tmp`, JSON.stringify(data));
+  renameSync(`${file}.tmp`, file);
+};
+
+async function main() {
+  const mode = process.argv[2] ?? 'daily';
+  mkdirSync('data/archive', { recursive: true });
+  const store = load(STORE, { updatedAt: '', rankedAt: '', works: [] });
+  // 保管データを取れずに空のまま毎日の取得をすると、少ない件数で上書きしてしまう → 空なら full だけ許す
+  if (mode !== 'full' && store.works.length === 0) throw new Error('data/works.json が空です。サーバーの保管データ（~/avtaizen-data）を取ってから流すか、full で取り直してください');
+  const byCid = new Map(store.works.map((work) => [work.cid, work]));
+  const slugs = load(SLUGS, {});
+  const now = new Date();
+  const today = jstDate();
+  const since = jstDate(Date.now() - DAYS * 86_400_000);
+  let fetched = 0;
+  const put = (item, extra = {}) => {
+    if (!item.imageURL?.large && !item.imageURL?.small) return;
+    const work = normalize(item, now);
+    const old = byCid.get(work.cid);
+    byCid.set(work.cid, { ...work, rank: old?.rank, ...extra });
+    fetched += 1;
+  };
+
+  if (mode === 'full') {
+    // 人気順で全部。順位（rank）はこの取得の並び。途中で並びが動いて漏れた作品は、続けて新しい順で月ごとに拾う
+    const { items, total } = await fetchRange({ sort: 'rank', from: since });
+    items.forEach((item, index) => put(item, { rank: index + 1 }));
+    const ranked = new Set(items.map((item) => item.content_id));
+    for (const work of byCid.values()) if (!ranked.has(work.cid)) work.rank = undefined;
+    store.rankedAt = today;
+    console.log(`人気順：${items.length}件（API の総数 ${total}）`);
+    // 人気順で総数に届かなかったとき（取得中に並びが動いた）だけ、月ごとに新しい順でも取って漏れを埋める
+    const months = [];
+    if (ranked.size < total) for (let d = new Date(`${since}T00:00:00Z`); jstDate(d.getTime()) <= today; d.setUTCMonth(d.getUTCMonth() + 1, 1)) months.push(d.toISOString().slice(0, 7));
+    for (const month of months) {
+      const [y, m] = month.split('-').map(Number);
+      const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+      const { items: monthItems } = await fetchRange({ sort: 'date', from: month === since.slice(0, 7) ? since : `${month}-01`, to: last });
+      monthItems.forEach((item) => put(item));
+    }
+    const { items: upcoming } = await fetchRange({ sort: 'date', from: jstDate(Date.now() + 86_400_000) });
+    upcoming.forEach((item) => put(item));
+  } else {
+    // 毎日：直近45日と発売前
+    const { items } = await fetchRange({ sort: 'date', from: jstDate(Date.now() - 45 * 86_400_000) });
+    items.forEach((item) => put(item));
+    // 古い月を1日1つずつ取り直す（価格・セール・新しく増えた作品。12か月を約12日で一周）
+    const index = Math.floor(Date.now() / 86_400_000) % 12;
+    const d = new Date(`${today}T00:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() - 2 - index, 1);
+    const month = d.toISOString().slice(0, 7);
+    if (`${month}-31` >= since) {
+      const [y, m] = month.split('-').map(Number);
+      const { items: monthItems } = await fetchRange({ sort: 'date', from: `${month}-01`, to: new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10) });
+      monthItems.forEach((item) => put(item));
+      console.log(`取り直した月：${month}（${monthItems.length}件）`);
+    }
+  }
+
+  // カタログの期間より古くなった作品は外す（ページは消える。URL は slugs.json に残すので戻ってきても同じ）
+  const works = [...byCid.values()].filter((work) => work.date && work.date >= since);
+  if (works.length < store.works.length * 0.9) throw new Error(`件数が1割以上減った（${store.works.length}→${works.length}）。保存せずに止めます`);
+  // URL（品番）は一度決めたら変えない
+  const taken = new Set(Object.values(slugs));
+  for (const work of works.sort((a, b) => a.date.localeCompare(b.date) || a.cid.localeCompare(b.cid))) {
+    if (slugs[work.cid]) continue;
+    slugs[work.cid] = slugFor(work.cid, taken);
+    taken.add(slugs[work.cid]);
+  }
+  store.works = works;
+  store.updatedAt = now.toISOString();
+  save(STORE, store);
+  save(SLUGS, slugs);
+  // その日のデータの控え。14日分だけ残す（サーバーの容量）
+  writeFileSync(`data/archive/${today}.json.gz`, gzipSync(JSON.stringify(works)));
+  for (const file of readdirSync('data/archive').filter((name) => name.endsWith('.json.gz')).sort().slice(0, -14)) rmSync(`data/archive/${file}`);
+  console.log(`${mode}：取得 ${fetched}件・保存 ${works.length}件（${since}〜）`);
+}
+
+// 部品として読み込んだときは動かさない（直接実行したときだけ取得する）
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

@@ -1,0 +1,16 @@
+---
+import GroupPage from '../../../components/GroupPage.astro';
+import { MAX_PAGES, hasLabelPage, hasSeriesPage, isUpcoming, pageList, seriesMap, type Group, type Work } from '../../../lib/data';
+
+export function getStaticPaths() {
+  void hasLabelPage; void hasSeriesPage;
+  return [...seriesMap.values()].filter((group) => hasSeriesPage(group.id)).flatMap((group) =>
+    pageList(group.works.filter((work) => !isUpcoming(work)), MAX_PAGES.series).map(({ page, items, pages }) => ({
+      params: { id: group.id, page: page === 1 ? undefined : String(page) },
+      props: { group, page, pages: Math.max(pages, 1), items },
+    })).concat(group.works.every(isUpcoming) ? [{ params: { id: group.id, page: undefined }, props: { group, page: 1, pages: 1, items: [] } }] : []),
+  );
+}
+const props = Astro.props as { group: Group; page: number; pages: number; items: Work[] };
+---
+<GroupPage kind="series" {...props} />

@@ -1,0 +1,32 @@
+---
+// メーカーの一覧（作品の多い順）。各メーカーの下に、ページのあるレーベルを並べる
+import Base from '../../layouts/Base.astro';
+import { hasLabelPage, makers, works } from '../../lib/data';
+const list = [...makers.values()].sort((a, b) => b.works.length - a.works.length);
+const labelsOf = new Map<string, Map<string, { id: string; name: string; n: number }>>();
+for (const work of works) {
+  if (!work.maker || !work.label || !hasLabelPage(work.label.id) || work.label.name === work.maker.name) continue;
+  const map = labelsOf.get(work.maker.id) ?? new Map();
+  const row = map.get(work.label.id) ?? { id: work.label.id, name: work.label.name, n: 0 };
+  row.n += 1;
+  map.set(work.label.id, row);
+  labelsOf.set(work.maker.id, map);
+}
+---
+<Base title="AVメーカー・レーベル一覧" description={`FANZAで直近1年に作品のあるAVメーカー${makers.size.toLocaleString()}社とレーベルの一覧。作品の多い順。メーカーごとの新作・発売予定へ。`} crumbs={[{ name: 'メーカー' }]}>
+  <h1 class="page-title">メーカー・レーベル一覧</h1>
+  <p class="page-lead">直近1年の作品の多い順。{makers.size.toLocaleString()}社</p>
+  <section class="section">
+    <ol class="names">
+      {list.map((group) => {
+        const subs = [...(labelsOf.get(group.id)?.values() ?? [])].sort((a, b) => b.n - a.n);
+        return (
+          <li>
+            <a href={`/maker/${group.id}`}>{group.name}</a><small>{group.works.length}本</small>
+            {subs.length > 0 && <div class="muted">{subs.map((label, i) => (<>{i > 0 && '・'}<a href={`/label/${label.id}`}>{label.name}</a></>))}</div>}
+          </li>
+        );
+      })}
+    </ol>
+  </section>
+</Base>

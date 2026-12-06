@@ -1,0 +1,22 @@
+---
+// 発売予定：日付ごと（近い順）。各日は人気順で最大12本、続きは発売日のページ
+import Base from '../layouts/Base.astro';
+import WorkGrid from '../components/WorkGrid.astro';
+import { byDate, byRank, jpDate, today, weekday } from '../lib/data';
+const days = [...byDate.keys()].filter((date) => date > today).sort();
+const total = days.reduce((sum, date) => sum + (byDate.get(date)?.length ?? 0), 0);
+---
+<Base title={`AV発売予定一覧（${total}本）・予約できる新作`} description={`FANZAで発売予定のAV${total}本を発売日ごとに掲載。品番・出演女優・メーカーつき。毎日更新。`} crumbs={[{ name: '発売予定' }]}>
+  <h1 class="page-title">発売予定の作品</h1>
+  <p class="page-lead">{total}本・発売日の近い順（各日は人気順）</p>
+  {days.map((date, index) => {
+    const list = [...(byDate.get(date) ?? [])].sort(byRank);
+    return (
+      <section class="section">
+        <h2>{jpDate(date)}（{weekday(date)}）発売予定 {list.length}本</h2>
+        <WorkGrid works={list.slice(0, 12)} eager={index === 0 ? 6 : 0} />
+        {list.length > 12 && <p class="section__more"><a href={`/date/${date}`}>この日の作品をすべて見る ›</a></p>}
+      </section>
+    );
+  })}
+</Base>

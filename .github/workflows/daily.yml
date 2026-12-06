@@ -1,0 +1,44 @@
+# 毎朝 作品データを更新して公開する（AV大全）。リポジトリは非公開
+# data/ はリポジトリに入れず、サーバーの公開フォルダの外（~/avtaizen-data）に置く（DMM API 規約 第9条1項(8)）
+# Secrets：DMM_API_ID / DMM_AFFILIATE_ID / DEPLOY_SSH_KEY / DEPLOY_REMOTE（user@host）/ DEPLOY_HOST
+# 定時：サーバーの cron が workflow_dispatch で起こす（ops/README.md）。Mac は基本閉じている
+name: daily
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'daily（毎日）か full（全件・人気順の取り直し）'
+        default: daily
+concurrency: daily
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      REMOTE: ${{ secrets.DEPLOY_REMOTE }}
+      DOCROOT: public_html/avtaizen.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: SSHの準備
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+      - name: 保管データを取得
+        run: rsync -az -e "ssh -i ~/.ssh/id_deploy" "$REMOTE:avtaizen-data/" data/
+      - name: APIから取得
+        run: node scripts/fetch.mjs ${{ inputs.mode || 'daily' }}
+        env:
+          DMM_API_ID: ${{ secrets.DMM_API_ID }}
+          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
+      - name: データを保管
+        run: rsync -az --delete -e "ssh -i ~/.ssh/id_deploy" data/ "$REMOTE:avtaizen-data/"
+      - run: npm run build
+      - name: 公開
+        run: rsync -azc --delete --exclude cgi-bin --exclude .well-known -e "ssh -i ~/.ssh/id_deploy" dist/ "$REMOTE:$DOCROOT/"

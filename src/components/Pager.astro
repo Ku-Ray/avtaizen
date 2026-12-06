@@ -1,0 +1,17 @@
+---
+// 一覧のページ送り。1ページ目は base、2ページ目からは base/2
+interface Props { base: string; page: number; pages: number }
+const { base, page, pages } = Astro.props as Props;
+const href = (n: number) => (n === 1 ? base : `${base}/${n}`);
+const nums = Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 2);
+---
+{pages > 1 && (
+  <nav class="pager" aria-label="ページ送り">
+    {page > 1 && <a href={href(page - 1)} rel="prev">‹ 前へ</a>}
+    {nums.map((n, i) => (<>
+      {i > 0 && n - nums[i - 1] > 1 && <span aria-hidden="true">…</span>}
+      {n === page ? <span aria-current="page">{n}</span> : <a href={href(n)}>{n}</a>}
+    </>))}
+    {page < pages && <a href={href(page + 1)} rel="next">次へ ›</a>}
+  </nav>
+)}

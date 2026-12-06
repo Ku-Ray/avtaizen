@@ -1,0 +1,15 @@
+---
+// 女優の一覧（直近1年の出演本数の多い順・上位600人）。全員は作品ページからたどれる
+import Base from '../../layouts/Base.astro';
+import { actresses } from '../../lib/data';
+const list = [...actresses.values()].sort((a, b) => b.works.length - a.works.length || (a.ruby ?? '').localeCompare(b.ruby ?? '')).slice(0, 600);
+---
+<Base title="AV女優一覧（出演本数の多い順）" description={`FANZAで直近1年に出演作のあるAV女優${actresses.size.toLocaleString()}人のうち、出演本数の多い順に600人を掲載。名前から出演作品の一覧と発売予定へ。`} crumbs={[{ name: '女優' }]}>
+  <h1 class="page-title">AV女優一覧</h1>
+  <p class="page-lead">直近1年の出演本数の多い順。全{actresses.size.toLocaleString()}人</p>
+  <section class="section">
+    <ol class="names">
+      {list.map((group) => <li><a href={`/actress/${group.id}`}>{group.name}</a><small>{group.works.length}本</small></li>)}
+    </ol>
+  </section>
+</Base>

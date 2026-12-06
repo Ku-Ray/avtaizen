@@ -1,0 +1,36 @@
+---
+// メーカー・レーベル・シリーズ・ジャンルの作品一覧（新しい順・60本ずつ）。発売予定は1ページ目の上に
+import Base from '../layouts/Base.astro';
+import WorkGrid from './WorkGrid.astro';
+import Pager from './Pager.astro';
+import { isUpcoming, type Group, type Work } from '../lib/data';
+
+interface Props { kind: 'maker' | 'label' | 'series' | 'genre'; group: Group; page: number; pages: number; items: Work[] }
+const { kind, group, page, pages, items } = Astro.props as Props;
+const KIND = { maker: 'メーカー', label: 'レーベル', series: 'シリーズ', genre: 'ジャンル' }[kind];
+const base = `/${kind}/${group.id}`;
+const upcoming = page === 1 ? group.works.filter(isUpcoming).reverse() : [];
+const released = items.filter((work) => !isUpcoming(work));
+const total = group.works.length;
+const name = kind === 'genre' ? `${group.name}` : group.name;
+const title = kind === 'genre'
+  ? `${name}のAV作品一覧（新着順）${page > 1 ? `${page}ページ目` : ''}`
+  : `${name}の${kind === 'series' ? 'シリーズ' : ''}AV作品一覧（${total}本）${page > 1 ? `${page}ページ目` : ''}`;
+const description = `${KIND}「${group.name}」のFANZAの作品${total}本を新しい順に掲載${upcoming.length ? `（発売予定${upcoming.length}本を含む）` : ''}。品番・出演女優・発売日・無料サンプル動画つき。`;
+const parent = { maker: '/maker', label: '/maker', series: '/maker', genre: '/genre' }[kind];
+---
+<Base title={title} description={description} crumbs={[{ name: kind === 'genre' ? 'ジャンル' : 'メーカー', path: parent }, ...(page > 1 ? [{ name: group.name, path: base }, { name: `${page}ページ目` }] : [{ name: group.name }])]} image={group.works[0]?.thumb}>
+  <h1 class="page-title">{group.name}{page > 1 && <small>（{page}ページ目）</small>}</h1>
+  <p class="page-lead">{KIND}・{total}本{upcoming.length > 0 && `（発売予定 ${upcoming.length}本）`}</p>
+  {upcoming.length > 0 && (
+    <section class="section">
+      <h2>発売予定</h2>
+      <WorkGrid works={upcoming.slice(0, 60)} eager={6} />
+    </section>
+  )}
+  <section class="section">
+    <h2>{page === 1 ? '新しい順' : `新しい順（${page}ページ目）`}</h2>
+    <WorkGrid works={released} eager={upcoming.length ? 0 : 6} />
+    <Pager base={base} page={page} pages={pages} />
+  </section>
+</Base>

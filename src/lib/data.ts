@@ -1,0 +1,115 @@
+// 作品データ（data/works.json。scripts/fetch.mjs が作る）を読み、ページに使う形に揃える
+// ビルド中は1回だけ読む（モジュールの中に持つ）
+import { existsSync, readFileSync } from 'node:fs';
+import { SITE } from '../site';
+import { codeOf } from '../../scripts/lib/code.mjs';
+
+export interface Ref { id: string; name: string; ruby?: string }
+export interface Work {
+  cid: string;
+  slug: string;
+  code: string;
+  title: string;
+  url: string;
+  date: string;
+  minutes?: number;
+  actresses: Ref[];
+  directors: Ref[];
+  maker?: Ref;
+  label?: Ref;
+  series?: Ref;
+  genres: Ref[];
+  price?: number;
+  listPrice?: number;
+  priceFrom: boolean;
+  deliveries: { type: string; price?: number }[];
+  sale?: { title: string; end: string };
+  reviewCount: number;
+  reviewAverage?: number;
+  image: string;
+  thumb: string;
+  samples: string[];
+  movie?: string;
+  rank?: number;
+  fetched: string;
+}
+
+const SAMPLE = process.env.AV_SAMPLE === '1';
+const read = (file: string, fallback: unknown) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback);
+const raw = read(SAMPLE ? 'scripts/sample/works.json' : 'data/works.json', { updatedAt: '', works: [] });
+const slugs: Record<string, string> = read(SAMPLE ? 'scripts/sample/slugs.json' : 'data/slugs.json', {});
+
+// API のリンクは API 用 ID（末尾 -990〜-999）で返るので、サイト用 ID に付け替える
+const toSiteId = (url = '') => url.replace(/(af_id|affi_id)=[^&/]+-99\d/, `$1=${SITE.affiliateId}`);
+
+export const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
+export const updatedAt: string = raw.updatedAt;
+export const rankedAt: string = raw.rankedAt ?? '';
+
+export const works: Work[] = (raw.works as Work[])
+  .map((work) => ({
+    ...work,
+    slug: slugs[work.cid] ?? work.cid,
+    code: codeOf(work.cid),
+    url: toSiteId(work.url),
+    movie: work.movie ? toSiteId(work.movie) : undefined,
+  }))
+  .sort((a, b) => b.date.localeCompare(a.date) || a.code.localeCompare(b.code));
+
+export const byCid = new Map(works.map((work) => [work.cid, work]));
+export const isUpcoming = (work: Work) => work.date > today;
+export const byRank = (a: Work, b: Work) => (a.rank ?? 1e9) - (b.rank ?? 1e9) || b.date.localeCompare(a.date);
+
+// 作品の束（女優・メーカー・レーベル・シリーズ・ジャンル・監督）
+export interface Group { id: string; name: string; ruby?: string; works: Work[] }
+function groupBy(pick: (work: Work) => Ref[] | Ref | undefined): Map<string, Group> {
+  const map = new Map<string, Group>();
+  for (const work of works) {
+    const value = pick(work);
+    for (const ref of Array.isArray(value) ? value : value ? [value] : []) {
+      let group = map.get(ref.id);
+      if (!group) map.set(ref.id, (group = { id: ref.id, name: ref.name, ruby: ref.ruby, works: [] }));
+      group.works.push(work);
+    }
+  }
+  return map;
+}
+export const actresses = groupBy((work) => work.actresses);
+export const makers = groupBy((work) => work.maker);
+export const labels = groupBy((work) => work.label);
+export const seriesMap = groupBy((work) => work.series);
+export const genres = groupBy((work) => work.genres);
+
+// ページを作る束の条件。レーベル・シリーズは作品が2本以上のときだけページにする（1本だけなら作品ページと同じ中身になる）
+export const hasLabelPage = (id?: string) => !!id && (labels.get(id)?.works.length ?? 0) >= 2;
+export const hasSeriesPage = (id?: string) => !!id && (seriesMap.get(id)?.works.length ?? 0) >= 2;
+
+// 一覧の1ページの件数と、作るページ数の上限（それより古い作品は発売日のページからたどれる）
+export const PER_PAGE = 60;
+export const MAX_PAGES = { maker: 20, label: 20, series: 20, genre: 10 } as const;
+
+export const byDate = new Map<string, Work[]>();
+for (const work of works) {
+  const list = byDate.get(work.date) ?? [];
+  list.push(work);
+  byDate.set(work.date, list);
+}
+
+// 表示の整形
+export const jpDate = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number);
+  return `${y}年${m}月${d}日`;
+};
+const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
+export const weekday = (date: string) => WEEK[new Date(`${date}T00:00:00Z`).getUTCDay()];
+export const yen = (value?: number) => (value === undefined ? '' : `${value.toLocaleString('ja-JP')}円`);
+export const smallSample = (url: string) => url.replace(/jp-(\d+)\.jpg$/, '-$1.jpg');
+export const castText = (work: Work, max = 3) => {
+  const names = work.actresses.map((actress) => actress.name);
+  return names.length > max ? `${names.slice(0, max).join('、')} ほか` : names.join('、');
+};
+export const workPath = (work: Work) => `/works/${work.slug}`;
+export const pageList = (list: Work[], max: number) => {
+  const pages = Math.min(max, Math.ceil(list.length / PER_PAGE));
+  return Array.from({ length: pages }, (_, index) => ({ page: index + 1, items: list.slice(index * PER_PAGE, (index + 1) * PER_PAGE), pages }));
+};

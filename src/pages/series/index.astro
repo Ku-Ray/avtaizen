@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import { hasSeriesPage, seriesMap } from '../../lib/data';
+const all = [...seriesMap.values()].filter((group) => hasSeriesPage(group.id)).sort((a, b) => b.works.length - a.works.length);
+const list = all.slice(0, 1000);
+---
+<Base title="AVシリーズ一覧" description={`FANZAで直近1年に2本以上の作品があるAVシリーズ${all.length.toLocaleString()}件のうち、作品の多い順に${list.length}件を掲載。`} crumbs={[{ name: 'シリーズ' }]}>
+  <h1 class="page-title">シリーズ一覧</h1>
+  <p class="page-lead">直近1年の作品の多い順</p>
+  <section class="section">
+    <ol class="names">
+      {list.map((group) => <li><a href={`/series/${group.id}`}>{group.name}</a><small>{group.works.length}本</small></li>)}
+    </ol>
+  </section>
+</Base>

@@ -1,0 +1,123 @@
+---
+// 作品ページ。最初の画面＝パッケージ→▶サンプル動画→FANZA のボタン。その下に出演者・発売日などの事実と、同じ女優・シリーズの作品
+// 文章は API のデータだけで作る（AI の紹介文・一言は入れない。ブリーフ §3）
+import Base from '../../layouts/Base.astro';
+import WorkGrid from '../../components/WorkGrid.astro';
+import { actresses, castText, hasLabelPage, hasSeriesPage, isUpcoming, jpDate, labels, seriesMap, smallSample, weekday, works, yen, type Work } from '../../lib/data';
+
+export function getStaticPaths() {
+  return works.map((work) => ({ params: { slug: work.slug }, props: { work } }));
+}
+const { work } = Astro.props as { work: Work };
+const upcoming = isUpcoming(work);
+const cast = castText(work, 4);
+const others = (list: Work[] | undefined, max = 12) => (list ?? []).filter((other) => other.cid !== work.cid).slice(0, max);
+const byActress = work.actresses.slice(0, 2).map((actress) => ({ actress, list: others(actresses.get(actress.id)?.works) })).filter((row) => row.list.length > 0);
+const sameSeries = work.series ? others(seriesMap.get(work.series.id)?.works) : [];
+const sameLabel = !sameSeries.length && work.label ? others(labels.get(work.label.id)?.works) : [];
+const title = `${work.code} ${work.title}${cast ? `（${cast}）` : ''} 無料サンプル動画`;
+const description = `${work.code}「${work.title}」${cast ? `の出演女優は${cast}。` : '。'}${upcoming ? `${jpDate(work.date)}発売予定` : `${jpDate(work.date)}発売`}${work.maker ? `・${work.maker.name}` : ''}。FANZA公式の無料サンプル動画・サンプル画像と、同じ女優・シリーズの作品をまとめています。`;
+const crumbs = [
+  ...(work.maker ? [{ name: work.maker.name, path: `/maker/${work.maker.id}` }] : []),
+  ...(work.label && hasLabelPage(work.label.id) && work.label.name !== work.maker?.name ? [{ name: work.label.name, path: `/label/${work.label.id}` }] : []),
+  { name: work.code },
+];
+const buyLabel = upcoming ? 'FANZAで予約・詳細を見る' : 'FANZAで今すぐ見る';
+const priceText = work.price !== undefined ? `${yen(work.price)}${work.priceFrom ? '〜' : ''}` : '';
+const fetchedMd = work.fetched ? `${Number(work.fetched.slice(5, 7))}/${Number(work.fetched.slice(8, 10))}` : '';
+---
+<Base title={title} description={description} crumbs={crumbs} image={work.image}>
+  <article>
+    <div class="work-head">
+      <div>
+        <p class="work-answer"><span class="work-code">{work.code}</span>{work.actresses.length > 0 ? <span>出演：{work.actresses.map((actress, i) => (<>{i > 0 && '、'}<a href={`/actress/${actress.id}`}>{actress.name}</a></>))}</span> : <span class="muted">出演者の記載なし</span>}</p>
+        {work.movie ? (
+          <div class="work-media sample-video" data-src={work.movie} data-title={`${work.code} のサンプル動画`}>
+            <button type="button" class="sample-video__poster" data-sample-play aria-label="サンプル動画を再生">
+              <img src={work.image} alt={`${work.code} ${work.title}`} width="800" height="538" fetchpriority="high" />
+            </button>
+          </div>
+        ) : (
+          <div class="work-media"><img src={work.image} alt={`${work.code} ${work.title}`} width="800" height="538" fetchpriority="high" /></div>
+        )}
+        <div class="cta">
+          {work.movie && <button type="button" class="btn btn--play" data-sample-play>▶ サンプル動画を再生<small>FANZA公式・無料</small></button>}
+          <a class="btn btn--buy" href={work.url} target="_blank" rel="sponsored nofollow noopener">{buyLabel}<small>{priceText ? `${priceText}（${fetchedMd}時点）` : 'FANZA公式'}</small></a>
+        </div>
+      </div>
+      <div>
+        <h1 class="work-title">{work.code} {work.title}</h1>
+        <table class="facts">
+          <tbody>
+            <tr><th>出演者</th><td class="cast">{work.actresses.length ? work.actresses.map((actress, i) => (<>{i > 0 && '、'}<a href={`/actress/${actress.id}`}>{actress.name}</a></>)) : <span class="muted">記載なし</span>}</td></tr>
+            <tr><th>品番</th><td>{work.code}</td></tr>
+            <tr><th>{upcoming ? '発売予定日' : '発売日'}</th><td><a href={`/date/${work.date}`}>{jpDate(work.date)}（{weekday(work.date)}）</a></td></tr>
+            {work.minutes && <tr><th>収録時間</th><td>{work.minutes}分</td></tr>}
+            {work.maker && <tr><th>メーカー</th><td><a href={`/maker/${work.maker.id}`}>{work.maker.name}</a></td></tr>}
+            {work.label && <tr><th>レーベル</th><td>{hasLabelPage(work.label.id) ? <a href={`/label/${work.label.id}`}>{work.label.name}</a> : work.label.name}</td></tr>}
+            {work.series && <tr><th>シリーズ</th><td>{hasSeriesPage(work.series.id) ? <a href={`/series/${work.series.id}`}>{work.series.name}</a> : work.series.name}</td></tr>}
+            {work.directors.length > 0 && <tr><th>監督</th><td>{work.directors.map((d) => d.name).join('、')}</td></tr>}
+            {work.genres.length > 0 && <tr><th>ジャンル</th><td><div class="chips">{work.genres.map((genre) => <a href={`/genre/${genre.id}`}>{genre.name}</a>)}</div></td></tr>}
+            {priceText && <tr><th>価格</th><td>{priceText}{work.listPrice && work.price && work.listPrice > work.price ? <span class="muted">（通常 {yen(work.listPrice)}）</span> : null}{work.sale && <div class="sale">{work.sale.title}</div>}<div class="muted">{fetchedMd}時点。最新の価格はFANZAで確認してください</div></td></tr>}
+            {work.reviewCount > 0 && work.reviewAverage !== undefined && <tr><th>レビュー</th><td>★{work.reviewAverage.toFixed(2)}（{work.reviewCount}件・FANZA）</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {work.samples.length > 0 && (
+      <section class="section" style="margin-top:24px">
+        <h2>サンプル画像（{work.samples.length}枚）</h2>
+        <div class="samples">
+          {work.samples.map((src, i) => (
+            <a href={src} target="_blank" rel="noopener"><img src={smallSample(src)} alt={`${work.code} サンプル画像${i + 1}`} width="147" height="98" loading="lazy" decoding="async" /></a>
+          ))}
+        </div>
+        <div class="cta"><a class="btn btn--buy" href={work.url} target="_blank" rel="sponsored nofollow noopener">{buyLabel}<small>FANZA公式</small></a></div>
+      </section>
+    )}
+
+    {byActress.map(({ actress, list }) => (
+      <section class="section">
+        <h2>{actress.name}の出演作品</h2>
+        <WorkGrid works={list} />
+        <p class="section__more"><a href={`/actress/${actress.id}`}>{actress.name}の作品一覧（{actresses.get(actress.id)?.works.length}本）›</a></p>
+      </section>
+    ))}
+    {sameSeries.length > 0 && work.series && (
+      <section class="section">
+        <h2>シリーズ「{work.series.name}」の作品</h2>
+        <WorkGrid works={sameSeries} />
+        <p class="section__more"><a href={`/series/${work.series.id}`}>シリーズの作品一覧 ›</a></p>
+      </section>
+    )}
+    {sameLabel.length > 0 && work.label && (
+      <section class="section">
+        <h2>{work.label.name}の新しい作品</h2>
+        <WorkGrid works={sameLabel} />
+        {hasLabelPage(work.label.id) && <p class="section__more"><a href={`/label/${work.label.id}`}>レーベルの作品一覧 ›</a></p>}
+      </section>
+    )}
+  </article>
+</Base>
+
+<script>
+  // サンプル動画：FANZA公式のプレイヤー（API の sampleMovieURL）をクリックで読み込む。動画を自前で配信しない
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<HTMLElement>('[data-sample-play]');
+    if (!button) return;
+    const box = document.querySelector<HTMLElement>('.sample-video[data-src]');
+    if (!box) return;
+    if (!box.classList.contains('is-playing')) {
+      const frame = document.createElement('iframe');
+      frame.src = box.dataset.src ?? '';
+      frame.title = box.dataset.title ?? 'サンプル動画';
+      frame.allow = 'autoplay; fullscreen';
+      frame.setAttribute('allowfullscreen', '');
+      box.replaceChildren(frame);
+      box.classList.add('is-playing');
+      document.querySelectorAll<HTMLElement>('.btn--play').forEach((el) => (el.hidden = true));
+    }
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+</script>

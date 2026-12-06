@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../site';
+import { actresses, works } from '../lib/data';
+---
+<Base title="このサイトについて" description={`${SITE.fullName}は、FANZAで配信中・発売予定のAVを品番から探せるカタログサイトです。`} crumbs={[{ name: 'このサイトについて' }]}>
+  <div class="prose">
+    <h1 class="page-title">このサイトについて</h1>
+    <p>{SITE.fullName}は、FANZA（DMM）で配信中と発売予定のアダルトビデオを、品番・出演女優・メーカー・発売日から探せるカタログです。直近1年に発売された作品と発売予定の作品（{works.length.toLocaleString()}本・女優{actresses.size.toLocaleString()}人）を掲載し、毎日更新しています。</p>
+    <h2>作品の情報</h2>
+    <p>作品名・出演者・発売日・価格・画像・サンプル動画は、DMMが提供する「FANZA Webサービス」から取得したものです。価格やセールは取得した日の時点のもので、変わることがあります。購入の前にFANZAのページで確かめてください。</p>
+    <h2>広告について</h2>
+    <p>当サイトはDMMアフィリエイトに参加しています。作品のボタンからFANZAで購入されると、当サイトに紹介料が支払われることがあります。購入の手続き・視聴・お問い合わせはFANZAのサイトで行います。</p>
+    <h2>年齢について</h2>
+    <p>当サイトはアダルトコンテンツを扱います。18歳未満のかたはご利用いただけません。</p>
+  </div>
+</Base>

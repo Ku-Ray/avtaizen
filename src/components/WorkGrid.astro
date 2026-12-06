@@ -1,0 +1,22 @@
+---
+// 作品の並び。パッケージ（縦長）・品番・作品名・出演者・発売日
+import { castText, jpDate, workPath, type Work } from '../lib/data';
+interface Props { works: Work[]; ranked?: boolean; eager?: number }
+const { works, ranked = false, eager = 0 } = Astro.props as Props;
+---
+<ul class="grid">
+  {works.map((work, index) => (
+    <li class="tile">
+      <a href={workPath(work)}>
+        <div class="tile__img">
+          <img src={work.thumb} alt={`${work.code} ${work.title}`} width="147" height="200" loading={index < eager ? 'eager' : 'lazy'} decoding="async" />
+          {ranked && <span class="tile__rank">{index + 1}</span>}
+        </div>
+        <div class="tile__code">{work.code}</div>
+        <div class="tile__title">{work.title}</div>
+      </a>
+      {work.actresses.length > 0 && <div class="tile__cast">{castText(work, 2)}</div>}
+      <div class="tile__date">{jpDate(work.date)}</div>
+    </li>
+  ))}
+</ul>
