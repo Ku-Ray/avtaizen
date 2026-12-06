@@ -3,11 +3,13 @@
 import Base from '../layouts/Base.astro';
 import TileGrid from '../components/TileGrid.astro';
 import { byDate, byRank, jpDate, today, weekday } from '../lib/data';
+import { monthLabel, months } from '../lib/calendar';
 const days = [...byDate.keys()].filter((date) => date <= today).sort().reverse().slice(0, 7);
 ---
 <Base title="AV新作一覧（直近7日の発売）" description="FANZAで直近7日に発売されたAVの新作を発売日ごとに掲載。品番・出演女優・メーカー・無料サンプル動画つき。毎日更新。" crumbs={[{ name: '新作' }]}>
   <h1 class="page-title">新作（直近7日）</h1>
   <p class="page-lead">発売日の新しい順（各日は人気順）</p>
+  <nav class="tabs" aria-label="月ごとの発売日カレンダー">{months.filter((month) => month <= today.slice(0, 7)).slice(0, 6).map((month) => <a href={`/date/${month}`}>{monthLabel(month)}</a>)}<a href="/ranking/new">新作ランキング</a></nav>
   {days.map((date, index) => {
     const list = [...(byDate.get(date) ?? [])].sort(byRank);
     return (

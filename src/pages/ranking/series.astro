@@ -1,0 +1,38 @@
+---
+// シリーズの人気ランキング：FANZA の人気順で上位1,000本に入った作品を、順位が高いほど大きい点数にしてシリーズごとに足す
+import Base from '../../layouts/Base.astro';
+import RankingTabs from '../../components/RankingTabs.astro';
+import { byRank, hasSeriesPage, isUpcoming, jpDate, rankedAt, seriesMap } from '../../lib/data';
+
+const TOP = 1000;
+const rows = [...seriesMap.values()]
+  .filter((group) => hasSeriesPage(group.id))
+  .map((group) => {
+    const hits = group.works.filter((work) => !isUpcoming(work) && work.rank !== undefined && work.rank <= TOP).sort(byRank);
+    return { group, hits, score: hits.reduce((sum, work) => sum + (TOP + 1 - work.rank!), 0) };
+  })
+  .filter((row) => row.hits.length > 0)
+  .sort((a, b) => b.score - a.score || b.hits.length - a.hits.length)
+  .slice(0, 50);
+const asOf = rankedAt ? `${jpDate(rankedAt)}時点` : '';
+---
+<Base title="AVシリーズ人気ランキング（上位50）" description={`FANZAの人気順（${asOf}）の上位${TOP.toLocaleString()}本に入った作品を、シリーズごとに集計したランキング。各シリーズの作品一覧・無料サンプル動画へ。毎日更新。`} crumbs={[{ name: '人気ランキング', path: '/ranking' }, { name: 'シリーズランキング' }]}>
+  <h1 class="page-title">AVシリーズ人気ランキング</h1>
+  <RankingTabs current="series" />
+  <p class="page-lead">FANZAの人気順（{asOf}）の上位{TOP.toLocaleString()}本に入った作品を、順位が高いほど大きい点数にしてシリーズごとに足しています</p>
+  <ol class="series-rank">
+    {rows.map((row, index) => (
+      <li class:list={['series-rank__item', index < 3 && `is-top${index + 1}`]}>
+        <a href={`/series/${row.group.id}`}>
+          <span class="series-rank__no">{index + 1}<small>位</small></span>
+          <img src={row.hits[0].thumb} alt="" loading={index < 4 ? 'eager' : 'lazy'} decoding="async" width="147" height="200" />
+          <span class="series-rank__body">
+            <span class="series-rank__name">{row.group.name}</span>
+            <span class="series-rank__meta">人気上位に <b>{row.hits.length}本</b>・カタログに{row.group.works.length}本</span>
+            <span class="series-rank__top">いちばん人気：{row.hits[0].code}</span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</Base>

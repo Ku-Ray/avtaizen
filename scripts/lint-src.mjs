@@ -2,8 +2,9 @@
 // 作品名・ジャンル名は FANZA の表記のまま出す（データなのでここでは見ない）
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { MINOR_NG } from './lib/minor.mjs';
 
-export const MINOR_NG = ['未成年', '児童', '少女', '幼', 'ロリ', '女子校生', '女子高生', '女学生', '中学', '高校生', 'JK', 'JC', '学園', '制服'];
+export { MINOR_NG };
 // 「18歳未満」のお断りは必要な文なので数えない
 const ALLOW = ['18歳未満'];
 const files = (dir) => readdirSync(dir).flatMap((name) => {

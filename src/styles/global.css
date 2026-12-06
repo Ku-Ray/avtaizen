@@ -110,11 +110,12 @@ h1, h2, h3 { line-height: 1.4; }
 .cal .today { background: #fff5f7; }
 
 /* トップ */
-.hero { background: var(--head); color: #fff; border-radius: 8px; padding: 28px 20px; margin: 0 0 20px; }
-.hero h1 { margin: 0 0 6px; font-size: 22px; }
-.hero p { margin: 0; color: #ccc; font-size: 14px; }
-.stats { display: flex; gap: 20px; margin-top: 14px; font-size: 13px; color: #aaa; flex-wrap: wrap; }
-.stats b { color: #fff; font-size: 18px; margin-right: 2px; }
+.hero { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 18px 18px; margin: 0 0 20px; }
+.hero h1 { margin: 0 0 6px; font-size: 19.5px; }
+.hero p { margin: 0; color: var(--sub); font-size: 14px; }
+@media (min-width: 760px) { .hero h1 { font-size: 22px; } }
+.stats { display: flex; gap: 20px; margin-top: 14px; font-size: 13px; color: var(--sub); flex-wrap: wrap; }
+.stats b { color: var(--ink); font-size: 18px; margin-right: 2px; }
 
 /* フッター */
 .site-footer { background: var(--head); color: #bbb; font-size: 12px; padding: 24px 0 32px; }
@@ -138,6 +139,7 @@ h1, h2, h3 { line-height: 1.4; }
 @media (min-width: 1024px) {
   .main h1 { font-size: 24px; }
   .main h2:not(.plain) { font-size: 21px; padding: 15.75px 21px; margin: 84px 0 42px; }
+  .section > h2:not(.plain) { margin: -20px -20px 20px; }
   .main h3 { font-size: 19.5px; margin: 58.5px 0 39px; }
   .main h4 { font-size: 18px; }
 }
@@ -321,3 +323,47 @@ html.is-modal { overflow: hidden; }
 .kv strong { flex: none; }
 .chips small { margin-left: 4px; color: var(--sub); }
 @media (max-width: 420px) { .work-tile__cta { font-size: 12px; letter-spacing: -.02em; } .work-tile__body { padding: 8px 8px 10px; } }
+
+/* ===== トップのカルーセル ===== */
+.hero-cars { position: relative; margin: -16px -16px 16px; }
+.hero-cars__track { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.hero-cars__track::-webkit-scrollbar { display: none; }
+.hero-slide { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 380px; padding: 24px 20px; overflow: hidden; background: var(--slide); color: #fff; text-decoration: none; scroll-snap-align: center; }
+.hero-slide:hover { text-decoration: none; }
+.hero-slide__text { display: flex; flex-direction: column; gap: 6px; }
+.hero-slide__eyebrow { color: #ffffffcc; font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+.hero-slide__title { font-size: 26px; font-weight: 900; line-height: 1.3; }
+.hero-slide__sub { color: #ffffffd9; font-size: 13px; line-height: 1.6; }
+.hero-slide__cta { align-self: flex-start; margin-top: 6px; padding: 8px 16px; border-radius: 999px; background: #fff; color: #17141a; font-size: 14px; font-weight: 800; }
+.hero-slide__imgs { display: flex; gap: 8px; justify-content: flex-end; }
+.hero-slide__imgs img { display: block; width: 31%; max-width: 147px; height: auto; aspect-ratio: 147 / 200; object-fit: contain; border-radius: 6px; background: #0006; box-shadow: 0 10px 24px rgb(0 0 0 / 40%); }
+.hero-cars__dots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+.hero-cars__dots button { width: 18px; height: 6px; padding: 0; border: 0; border-radius: 3px; background: #0002; cursor: pointer; }
+.hero-cars__dots button[aria-current="true"] { width: 28px; background: var(--red); }
+.hero-cars__arrow { display: none; }
+@media (min-width: 760px) {
+  .hero-cars { margin: 0 0 20px; }
+  .hero-cars__track { grid-auto-columns: 100%; gap: 16px; }
+  .hero-slide { flex-direction: row; align-items: center; min-height: 0; aspect-ratio: 3 / 1; padding: 28px 72px; border-radius: 12px; }
+  .hero-slide__title { font-size: 34px; }
+  .hero-slide__imgs { flex: none; width: 46%; }
+  .hero-slide__imgs img { max-width: 170px; }
+  .hero-cars__arrow { position: absolute; z-index: 2; top: 42%; display: block; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgb(0 0 0 / 55%); color: #fff; font-size: 28px; line-height: 1; cursor: pointer; }
+  .hero-cars__arrow.is-prev { left: 14px; } .hero-cars__arrow.is-next { right: 14px; }
+}
+/* ===== ランキングのタブ・シリーズ ===== */
+.rank-tabs { display: flex; gap: 4px; margin: 0 0 12px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.rank-tabs a { flex: none; padding: 10px 16px; border-radius: 8px 8px 0 0; color: var(--sub); font-size: 14px; font-weight: 700; text-decoration: none; }
+.rank-tabs a[aria-current="page"] { background: var(--card); color: var(--ink); box-shadow: inset 0 -3px 0 var(--red); }
+.series-rank { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+@media (min-width: 760px) { .series-rank { grid-template-columns: 1fr 1fr; column-gap: 24px; } }
+.main .series-rank li { margin: 0; }
+.series-rank__item a { display: grid; grid-template-columns: 40px 80px 1fr; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.series-rank__item img { width: 100%; aspect-ratio: 147 / 200; object-fit: contain; border-radius: 4px; background: #f0f0f0; }
+.series-rank__no { display: flex; flex-direction: column; align-items: center; color: var(--sub); font-size: 24px; font-weight: 800; line-height: 1.1; }
+.series-rank__no small { font-size: 12px; }
+.series-rank__item.is-top1 .series-rank__no { color: #c99400; } .series-rank__item.is-top2 .series-rank__no { color: #8a96a3; } .series-rank__item.is-top3 .series-rank__no { color: #b8743a; }
+.series-rank__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.series-rank__name { font-weight: 700; line-height: 1.5; }
+.series-rank__meta, .series-rank__top { color: var(--sub); font-size: 13px; }
+.series-rank__meta b { color: var(--red); }

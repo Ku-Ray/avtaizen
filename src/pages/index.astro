@@ -2,7 +2,10 @@
 // トップ：品番検索・今日の発売・発売予定の人気・人気ランキング・女優・入口
 import Base from '../layouts/Base.astro';
 import TileGrid from '../components/TileGrid.astro';
-import { actresses, byDate, byRank, genres, isUpcoming, jpDate, makers, offOf, today, weekday, works } from '../lib/data';
+import HeroCarousel, { type Slide } from '../components/HeroCarousel.astro';
+import { actresses, byDate, byRank, genres, isUpcoming, isVR, jpDate, makers, offOf, saleOver, today, weekday, works, type Work } from '../lib/data';
+import { priceDrop } from '../lib/prices';
+import { SCHOOL_THEME } from '../../scripts/lib/minor.mjs';
 import { SITE } from '../site';
 
 const released = works.filter((work) => !isUpcoming(work));
@@ -14,8 +17,32 @@ const hotActresses = [...actresses.values()].filter((g) => g.works.some((w) => w
 const onSale = released.filter((work) => offOf(work) > 0).sort((a, b) => offOf(b) - offOf(a) || b.reviewCount - a.reviewCount).slice(0, 10);
 const topGenres = [...genres.values()].sort((a, b) => b.works.length - a.works.length).slice(0, 30);
 const topMakers = [...makers.values()].sort((a, b) => b.works.length - a.works.length).slice(0, 20);
+
+// トップのバナー：数字と画像は毎朝のデータから。画像は学校の設定の作品を使わない
+const school = (work: Work) => SCHOOL_THEME.some((word) => work.title.includes(word) || work.genres.some((genre) => genre.name.includes(word)));
+const covers = (list: Work[]) => list.filter((work) => !school(work)).slice(0, 3).map((work) => work.thumb);
+const allSale = released.filter((work) => offOf(work) > 0 && !saleOver(work));
+const maxOff = allSale.reduce((max, work) => Math.max(max, offOf(work)), 0);
+const endingSoon = allSale.filter((work) => work.sale?.end && Date.parse(`${work.sale.end.replace(' ', 'T')}+09:00`) - Date.now() < 86_400_000).length;
+const drops = released.filter((work) => priceDrop(work.cid)).sort(byRank);
+const cheapAll = released.filter((work) => work.price !== undefined && work.price <= 300).sort(byRank);
+const cheapest = cheapAll.length ? Math.min(...cheapAll.map((work) => work.price!)) : undefined;
+const upcomingAll = works.filter(isUpcoming);
+const vrTop = released.filter(isVR).sort(byRank);
+const topActress = hotActresses[0];
+const topActressWorks = topActress ? topActress.works.filter((work) => !isUpcoming(work)).sort(byRank) : [];
+const slides = ([
+  todays.length > 0 && { href: `/date/${latestDate}`, theme: 'linear-gradient(120deg, #111, #3a0a16 55%, #e60033)', eyebrow: `${jpDate(latestDate)}（${weekday(latestDate)}）発売`, title: `${latestDate === today ? '今日の新作' : '新作'}、\n${(byDate.get(latestDate)?.length ?? 0).toLocaleString()}本。`, sub: '人気順に並べています。サンプルはその場で再生できます。', cta: 'この日の新作を見る', images: covers(todays) },
+  allSale.length > 0 && { href: '/sale', theme: 'linear-gradient(120deg, #2a0f00, #b03400 55%, #e0a100)', eyebrow: drops.length ? `今日 ${drops.length.toLocaleString()}本が値下げ` : 'セール中', title: `セール中${allSale.length.toLocaleString()}本、\n最大${maxOff}%オフ。`, sub: endingSoon ? `24時間以内に終わるセールが${endingSoon.toLocaleString()}本。` : '価格は毎朝記録しています。', cta: 'セール中の作品を見る', images: covers(drops.length >= 3 ? drops : [...allSale].sort((a, b) => offOf(b) - offOf(a))) },
+  upcomingAll.length > 0 && { href: '/upcoming', theme: 'linear-gradient(120deg, #0b1630, #1c3f8a 55%, #6a5cff)', eyebrow: '発売予定', title: `予約できる作品、\n${upcomingAll.length.toLocaleString()}本。`, sub: '発売日・出演・メーカーと、FANZAの予約ページへ。', cta: '発売予定を見る', images: covers(upcoming) },
+  popular.length > 0 && { href: '/ranking/new', theme: 'linear-gradient(120deg, #1d1300, #7a5600 55%, #d4a017)', eyebrow: '新作ランキング', title: '30日以内の新作、\n人気の上位100本。', sub: 'FANZAの人気順から毎朝更新。', cta: '新作ランキングへ', images: covers(popular) },
+  cheapest !== undefined && { href: '/cheap', theme: 'linear-gradient(120deg, #06251c, #0d6b4f 55%, #39b37a)', eyebrow: '300円以下', title: `${cheapest.toLocaleString()}円から買える作品、\n${cheapAll.length.toLocaleString()}本。`, sub: '安い順と人気順で並べ替えられます。', cta: '300円以下を見る', images: covers(cheapAll) },
+  topActressWorks.length > 0 && { href: `/actress/${topActress.id}`, theme: 'linear-gradient(120deg, #1d0b2e, #5b1fd1 55%, #e0245e)', eyebrow: '人気の女優', title: topActress.name, sub: `カタログに${topActress.works.length.toLocaleString()}本。年ごとの本数・多いメーカーも。`, cta: '出演作を見る', images: covers(topActressWorks) },
+  vrTop.length > 0 && { href: '/ranking/vr', theme: 'linear-gradient(120deg, #021b2b, #0063b1 55%, #00b3a4)', eyebrow: 'VRランキング', title: '人気のVR、\n上位100本。', sub: 'FANZAの人気順から毎朝更新。', cta: 'VRランキングへ', images: covers(vrTop) },
+].filter(Boolean) as Slide[]).filter((slide) => slide.images.length > 0);
 ---
 <Base title={SITE.fullName} description={SITE.description}>
+  {slides.length > 0 && <HeroCarousel slides={slides} />}
   <section class="hero">
     <h1>品番で探す、FANZAのAVカタログ</h1>
     <p>配信中と発売予定の作品を、品番・女優・メーカー・発売日から引けます。サンプル動画はFANZA公式のものを再生します。</p>

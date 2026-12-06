@@ -1,0 +1,65 @@
+---
+// トップの大きなバナー（横に流れるカルーセル）。中身は毎朝のデータの数字と作品のパッケージ画像だけ
+// パッケージ画像に文字やバッジを重ねない：文字は左、画像は右に、そのまま並べる
+export interface Slide {
+  href: string;
+  theme: string; // 背景のグラデーション
+  eyebrow: string;
+  title: string; // \n で改行
+  sub?: string;
+  cta: string;
+  images: string[];
+}
+const slides = Astro.props.slides as Slide[];
+const esc = (text: string) => text.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`).replace(/\n/g, '<br />');
+---
+
+<section class="hero-cars" aria-roledescription="carousel" aria-label="特集">
+  <div class="hero-cars__track">
+    {slides.map((slide, index) => (
+      <a class="hero-slide" href={slide.href} style={`--slide: ${slide.theme}`} aria-label={`${slide.eyebrow}：${slide.title.replace(/\n/g, '')}`} data-slide={index}>
+        <span class="hero-slide__text">
+          <span class="hero-slide__eyebrow">{slide.eyebrow}</span>
+          <span class="hero-slide__title" set:html={esc(slide.title)} />
+          {slide.sub && <span class="hero-slide__sub">{slide.sub}</span>}
+          <span class="hero-slide__cta">{slide.cta} ›</span>
+        </span>
+        <span class="hero-slide__imgs">
+          {slide.images.slice(0, 3).map((src) => <img src={src} alt="" width="147" height="200" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />)}
+        </span>
+      </a>
+    ))}
+  </div>
+  <button type="button" class="hero-cars__arrow is-prev" aria-label="前へ">‹</button>
+  <button type="button" class="hero-cars__arrow is-next" aria-label="次へ">›</button>
+  <div class="hero-cars__dots">{slides.map((_, index) => <button type="button" aria-label={`${index + 1}枚目`} data-go={index} aria-current={index === 0 ? 'true' : 'false'} />)}</div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.hero-cars').forEach((root) => {
+    const track = root.querySelector<HTMLElement>('.hero-cars__track')!;
+    const slides = [...root.querySelectorAll<HTMLElement>('.hero-slide')];
+    const dots = [...root.querySelectorAll<HTMLButtonElement>('.hero-cars__dots button')];
+    if (slides.length < 2) return;
+    let current = 0;
+    const go = (index: number) => {
+      const slide = slides[(index + slides.length) % slides.length];
+      track.scrollTo({ left: slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2, behavior: 'smooth' });
+    };
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) if (entry.intersectionRatio > 0.6) {
+        current = Number((entry.target as HTMLElement).dataset.slide);
+        dots.forEach((dot, i) => dot.setAttribute('aria-current', String(i === current)));
+      }
+    }, { root: track, threshold: [0.6] });
+    slides.forEach((slide) => observer.observe(slide));
+    dots.forEach((dot) => dot.addEventListener('click', () => go(Number(dot.dataset.go))));
+    root.querySelector('.is-prev')!.addEventListener('click', () => go(current - 1));
+    root.querySelector('.is-next')!.addEventListener('click', () => go(current + 1));
+    // 5秒ごとに送る。触っている間と、動きを減らす設定の人は止める
+    let paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    ['pointerenter', 'touchstart', 'focusin'].forEach((type) => root.addEventListener(type, () => { paused = true; }, { passive: true }));
+    root.addEventListener('pointerleave', () => { paused = false; });
+    setInterval(() => { if (!paused && !document.hidden) go(current + 1); }, 5000);
+  });
+</script>
