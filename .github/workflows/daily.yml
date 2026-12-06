@@ -1,6 +1,6 @@
 # 毎朝 作品データを更新して公開する（AV大全）。daily も全件を取る（価格の記録を全作品で毎日つけるため）
 # data/ はリポジトリに入れず、サーバーの公開フォルダの外（~/avtaizen-data）に置く（DMM API 規約 第9条1項(8)）
-# Secrets：DMM_API_ID / DMM_AFFILIATE_ID / DEPLOY_SSH_KEY / DEPLOY_REMOTE（user@host）/ DEPLOY_HOST
+# Secrets：DMM_API_ID / DMM_AFFILIATE_ID / GSC_KEY（Search Console 読み取り）/ DEPLOY_SSH_KEY / DEPLOY_REMOTE（user@host）/ DEPLOY_HOST
 # 定時：サーバーの cron が workflow_dispatch で起こす（ops/README.md）。Mac は基本閉じている
 name: daily
 on:
@@ -37,6 +37,13 @@ jobs:
         env:
           DMM_API_ID: ${{ secrets.DMM_API_ID }}
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
+      - name: Search Console の数字を保存（ログには出さない・失敗しても公開は続ける）
+        continue-on-error: true
+        run: |
+          pip install --quiet google-api-python-client google-auth
+          python3 scripts/gsc.py 7
+        env:
+          GSC_KEY: ${{ secrets.GSC_KEY }}
       - name: データを保管
         run: rsync -az --delete -e "ssh -i ~/.ssh/id_deploy" data/ "$REMOTE:avtaizen-data/"
       - run: npm run build
