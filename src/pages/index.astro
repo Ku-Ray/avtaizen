@@ -16,6 +16,9 @@ const popular = released.filter((work) => work.rank !== undefined && work.date >
 const hotActresses = [...actresses.values()].filter((g) => g.works.some((w) => w.date >= new Date(Date.parse(today) - 60 * 86_400_000).toISOString().slice(0, 10))).sort((a, b) => Math.min(...a.works.map((w) => w.rank ?? 1e9)) - Math.min(...b.works.map((w) => w.rank ?? 1e9))).slice(0, 40);
 const onSale = released.filter((work) => offOf(work) > 0).sort((a, b) => offOf(b) - offOf(a) || b.reviewCount - a.reviewCount).slice(0, 10);
 const topGenres = [...genres.values()].sort((a, b) => b.works.length - a.works.length).slice(0, 30);
+// 発売日の入口：直近7日の発売日と、これからの発売日（14日分）。新作・発売前の作品ページへの道を増やす
+const recentDays = [...byDate.keys()].filter((date) => date <= today).sort().reverse().slice(0, 7);
+const nextDays = [...byDate.keys()].filter((date) => date > today).sort().slice(0, 14);
 const topMakers = [...makers.values()].sort((a, b) => b.works.length - a.works.length).slice(0, 20);
 
 // トップのバナー：数字と画像は毎朝のデータから。画像は学校の設定の作品を使わない
@@ -52,6 +55,12 @@ const slides = ([
     <h2>{jpDate(latestDate)}（{weekday(latestDate)}）発売の作品</h2>
     <TileGrid works={todays} eager={6} />
     <p class="section__more"><a href={`/date/${latestDate}`}>この日の作品をすべて見る（{byDate.get(latestDate)?.length ?? 0}本）›</a></p>
+  </section>
+  <section class="section">
+    <h2>発売日から探す</h2>
+    <div class="chips">{recentDays.map((date) => <a href={`/date/${date}`}>{Number(date.slice(5, 7))}/{Number(date.slice(8))}（{weekday(date)}）<small>{byDate.get(date)?.length ?? 0}本</small></a>)}</div>
+    {nextDays.length > 0 && <><h3>これからの発売日</h3><div class="chips">{nextDays.map((date) => <a href={`/date/${date}`}>{Number(date.slice(5, 7))}/{Number(date.slice(8))}（{weekday(date)}）<small>{byDate.get(date)?.length ?? 0}本</small></a>)}</div></>}
+    <p class="section__more"><a href={`/date/${today.slice(0, 7)}`}>月のカレンダー ›</a> ／ <a href="/new">新作 ›</a> ／ <a href="/upcoming">発売予定 ›</a></p>
   </section>
   <section class="section">
     <h2>発売予定の人気作</h2>

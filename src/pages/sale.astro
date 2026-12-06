@@ -1,26 +1,125 @@
 ---
-// セール中の作品（定価より安い・セールが終わっていない作品）。割引率の高い順に最大120本。並べ替えはブラウザの中だけ
+// セール中の作品（定価より安い・セールが終わっていない作品）。「今日のセール」の入口
+// 上から：開催中のキャンペーン（FANZA の名前のまま）・今日値下げ・記録上の最安値・もうすぐ終わる・女優別・メーカー別・割引率の高い順
+// 文は数字だけ（評価・おすすめの文は入れない）。並べ替えはブラウザの中だけ
 import Base from '../layouts/Base.astro';
 import TileGrid from '../components/TileGrid.astro';
-import { isUpcoming, jpDate, offOf, updatedAt, works } from '../lib/data';
+import { byRank, isUpcoming, jpDate, offOf, today, updatedAt, works, type Work } from '../lib/data';
+import { atRecordMin, priceDrop } from '../lib/prices';
 
 const MAX = 120;
 const onSale = works.filter((work) => !isUpcoming(work) && offOf(work) > 0).sort((a, b) => offOf(b) - offOf(a) || (b.reviewCount - a.reviewCount) || (a.price ?? 0) - (b.price ?? 0));
 const asOf = updatedAt ? jpDate(new Date(Date.parse(updatedAt) + 9 * 3_600_000).toISOString().slice(0, 10)) : '';
 const ending = onSale.filter((work) => work.sale?.end).sort((a, b) => a.sale!.end.localeCompare(b.sale!.end)).slice(0, 10);
+const maxOff = onSale.reduce((max, work) => Math.max(max, offOf(work)), 0);
+const endText = (end?: string) => (end ? `${Number(end.slice(5, 7))}/${Number(end.slice(8, 10))} ${end.slice(11, 16)}まで` : '');
+
+// 開催中のキャンペーン（API のセール名ごと。多い順）
+const campaignMap = new Map<string, Work[]>();
+for (const work of onSale) {
+  if (!work.sale?.title) continue;
+  const list = campaignMap.get(work.sale.title) ?? [];
+  list.push(work);
+  campaignMap.set(work.sale.title, list);
+}
+const campaigns = [...campaignMap.entries()].map(([name, list]) => ({
+  name,
+  list: [...list].sort(byRank),
+  end: list.map((work) => work.sale!.end).sort().at(-1),
+  maxOff: Math.max(...list.map(offOf)),
+})).sort((a, b) => b.list.length - a.list.length);
+
+// 今日値下げした作品・記録上の最安値の作品（価格の記録から）
+const drops = onSale.filter((work) => priceDrop(work.cid)).sort(byRank);
+const atMin = onSale.filter((work) => atRecordMin(work.cid)).sort(byRank);
+
+// 女優別・メーカー別に、今セール中の本数
+const tally = (pick: (work: Work) => { id: string; name: string }[]) => {
+  const map = new Map<string, { id: string; name: string; n: number }>();
+  for (const work of onSale) for (const ref of pick(work)) {
+    const entry = map.get(ref.id) ?? { ...ref, n: 0 };
+    entry.n += 1;
+    map.set(ref.id, entry);
+  }
+  return [...map.values()].filter((entry) => entry.n >= 2).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+};
+const byActress = tally((work) => (work.actresses.length <= 4 ? work.actresses : [])).slice(0, 40);
+const byMaker = tally((work) => (work.maker ? [work.maker] : [])).slice(0, 30);
+// 今の価格帯
+const BANDS = [{ label: '100円以下', max: 100 }, { label: '101〜300円', max: 300 }, { label: '301〜500円', max: 500 }, { label: '501〜1,000円', max: 1000 }, { label: '1,001円以上', max: Infinity }];
+const bands = BANDS.map((band, i) => ({ ...band, n: onSale.filter((work) => work.price !== undefined && work.price <= band.max && (i === 0 || work.price > BANDS[i - 1].max)).length })).filter((band) => band.n > 0);
+const ym = `${Number(today.slice(0, 4))}年${Number(today.slice(5, 7))}月`;
 ---
-<Base title={`FANZAのセール中のAV（${onSale.length.toLocaleString()}本）割引率の高い順`} description={`FANZAで今セール中のAV${onSale.length.toLocaleString()}本から、割引率の高い順に${Math.min(MAX, onSale.length)}本。定価・今の価格・セールの終了日時・無料サンプル動画つき。毎日更新。`} crumbs={[{ name: 'セール中' }]}>
-  <h1 class="page-title">セール中の作品</h1>
-  <p class="page-lead">{onSale.length.toLocaleString()}本がセール中（{asOf}時点・カタログの直近1年の作品）。割引率の高い順に{Math.min(MAX, onSale.length)}本</p>
+<Base title={`【${ym}】FANZAのセール中のAV一覧（${onSale.length.toLocaleString()}本）最大${maxOff}%OFF・開催中のキャンペーン`} description={`${asOf}時点でFANZAのセール中のAV${onSale.length.toLocaleString()}本。開催中のキャンペーン${campaigns.length}件・今日値下げした作品・記録上の最安値の作品・もうすぐ終わるセールを、毎朝の価格の記録から並べています。`} crumbs={[{ name: 'セール中' }]}>
+  <h1 class="page-title">今日のセール（{ym}）</h1>
+  <p class="page-lead">{onSale.length.toLocaleString()}本がセール中・最大{maxOff}%OFF（{asOf}時点・カタログの直近1年の作品）</p>
+
+  <section class="section">
+    <h2>数字で見る今日のセール</h2>
+    <ul class="kv">
+      <li>セール中の作品<strong>{onSale.length.toLocaleString()}本</strong></li>
+      {drops.length > 0 && <li><a href="#drops">今日値下げした作品</a><strong>{drops.length.toLocaleString()}本</strong></li>}
+      {atMin.length > 0 && <li><a href="#record-min">記録上の最安値の作品</a><strong>{atMin.length.toLocaleString()}本</strong></li>}
+      {bands.map((band) => <li>{band.label}<strong>{band.n.toLocaleString()}本</strong></li>)}
+    </ul>
+  </section>
+
+  {campaigns.length > 0 && (
+    <section class="section">
+      <h2>開催中のキャンペーン（{campaigns.length}件）</h2>
+      <ul class="kv">{campaigns.map((c, i) => <li><a href={`#campaign-${i + 1}`}>{c.name}</a><strong>{c.list.length.toLocaleString()}本{c.end && `・${endText(c.end)}`}</strong></li>)}</ul>
+    </section>
+  )}
+
+  {drops.length > 0 && (
+    <section class="section" id="drops">
+      <h2>今日値下げした作品（{drops.length.toLocaleString()}本・人気順）</h2>
+      <TileGrid works={drops.slice(0, 24)} eager={4} />
+    </section>
+  )}
+
+  {atMin.length > 0 && (
+    <section class="section" id="record-min">
+      <h2>今が記録上の最安値の作品（{atMin.length.toLocaleString()}本・人気順）</h2>
+      <p class="muted">AV大全が毎朝記録している価格の中で、今の価格がいちばん安い作品です。</p>
+      <TileGrid works={atMin.slice(0, 24)} />
+    </section>
+  )}
+
+  {campaigns.map((c, i) => (
+    <section class="section" id={`campaign-${i + 1}`}>
+      <h2>{c.name}（{c.list.length.toLocaleString()}本）</h2>
+      <p class="muted">最大{c.maxOff}%OFF{c.end && `・${endText(c.end)}`}。人気順に{Math.min(12, c.list.length)}本</p>
+      <TileGrid works={c.list.slice(0, 12)} />
+    </section>
+  ))}
+
   {ending.length > 0 && (
     <section class="section">
       <h2>もうすぐ終わるセール</h2>
-      <TileGrid works={ending} eager={4} />
+      <TileGrid works={ending} />
     </section>
   )}
+
+  {byActress.length > 0 && (
+    <section class="section">
+      <h2>女優別：セール中の出演作</h2>
+      <p class="muted">出演者が4人以下の作品だけ数えています。</p>
+      <div class="chips">{byActress.map((entry) => <a href={`/actress/${entry.id}#kazu`}>{entry.name}<small>{entry.n}本</small></a>)}</div>
+    </section>
+  )}
+
+  {byMaker.length > 0 && (
+    <section class="section">
+      <h2>メーカー別：セール中の作品</h2>
+      <div class="chips">{byMaker.map((entry) => <a href={`/maker/${entry.id}`}>{entry.name}<small>{entry.n}本</small></a>)}</div>
+    </section>
+  )}
+
   <section class="section">
     <h2>割引率の高い順</h2>
     <TileGrid works={onSale.slice(0, MAX)} sortable initial="off" />
+    <p class="section__more"><a href="/cheap">300円以下の作品 ›</a></p>
   </section>
   <p class="muted">価格とセールは変わります。買う前にFANZAの作品ページで確かめてください。</p>
 </Base>

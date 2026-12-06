@@ -3,7 +3,7 @@
 import Base from '../layouts/Base.astro';
 import TileGrid from './TileGrid.astro';
 import Pager from './Pager.astro';
-import { isUpcoming, type Group, type Work } from '../lib/data';
+import { byRank, isUpcoming, offOf, type Group, type Work } from '../lib/data';
 
 interface Props { kind: 'maker' | 'label' | 'series' | 'genre'; group: Group; page: number; pages: number; items: Work[] }
 const { kind, group, page, pages, items } = Astro.props as Props;
@@ -12,6 +12,9 @@ const base = `/${kind}/${group.id}`;
 const upcoming = page === 1 ? group.works.filter(isUpcoming).reverse() : [];
 const released = items.filter((work) => !isUpcoming(work));
 const total = group.works.length;
+// 1ページ目だけ：人気の作品（FANZA の人気順・データの順のまま）と、今セール中の作品
+const popular = page === 1 ? group.works.filter((work) => !isUpcoming(work) && work.rank !== undefined).sort(byRank).slice(0, 12) : [];
+const onSale = page === 1 ? group.works.filter((work) => !isUpcoming(work) && offOf(work) > 0).sort(byRank) : [];
 const name = kind === 'genre' ? `${group.name}` : group.name;
 const title = kind === 'genre'
   ? `${name}のAV作品一覧（新着順）${page > 1 ? `${page}ページ目` : ''}`
@@ -28,9 +31,22 @@ const parent = { maker: '/maker', label: '/maker', series: '/maker', genre: '/ge
       <TileGrid works={upcoming.slice(0, 60)} eager={6} />
     </section>
   )}
+  {popular.length >= 4 && (
+    <section class="section">
+      <h2>人気の作品</h2>
+      <TileGrid works={popular} ranked eager={upcoming.length ? 0 : 6} />
+    </section>
+  )}
+  {onSale.length > 0 && (
+    <section class="section">
+      <h2>今セール中（{onSale.length}本・人気順）</h2>
+      <TileGrid works={onSale.slice(0, 12)} />
+      {onSale.length > 12 && <p class="section__more"><a href="/sale">セール中の作品をすべて見る ›</a></p>}
+    </section>
+  )}
   <section class="section">
     <h2>{page === 1 ? '新しい順' : `新しい順（${page}ページ目）`}</h2>
-    <TileGrid works={released} eager={upcoming.length ? 0 : 6} sortable />
+    <TileGrid works={released} eager={upcoming.length || popular.length >= 4 ? 0 : 6} sortable />
     <Pager base={base} page={page} pages={pages} />
   </section>
 </Base>

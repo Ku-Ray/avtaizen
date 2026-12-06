@@ -1,11 +1,36 @@
 // サイトマップを作る：dist の全ページ（noindex・404・検索を除く）。1ファイル4万件まで・sitemap-index.xml にまとめる
+// 作品は「発売前」「直近30日の新作」「それ以外」に分ける（新しい物から読ませる・GSC で種類ごとに読み込み数を見る）
+// 作品の lastmod は実際に中身が変わった日：最初に記録した日・発売日（発売前→発売済みで中身が変わる）・最後に価格が変わった日
 // 全ページで「canonical が自分自身」を確かめ、1件でも違えば止める
-import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { htmlFiles, pathOf } from './lib/walk.mjs';
 
 const HOST = process.env.SITE_URL ?? 'https://avtaizen.com';
 const CHUNK = 40000;
-const groups = { works: [], actress: [], list: [] };
+const SAMPLE = process.env.AV_SAMPLE === '1';
+const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
+const newSince = new Date(Date.now() + 9 * 3_600_000 - 30 * 86_400_000).toISOString().slice(0, 10);
+const data = JSON.parse(readFileSync(SAMPLE ? 'scripts/sample/works.json' : 'data/works.json', 'utf8'));
+const slugs = JSON.parse(readFileSync(SAMPLE ? 'scripts/sample/slugs.json' : 'data/slugs.json', 'utf8'));
+// 価格の記録：作品ごとの最初の記録日と、最後に値が変わった日
+const firstSeen = new Map();
+const lastChange = new Map();
+const DB = SAMPLE ? 'scripts/sample/prices.sqlite' : 'data/prices.sqlite';
+if (existsSync(DB)) {
+  const db = new (await import('node:sqlite')).DatabaseSync(DB, { readOnly: true });
+  for (const row of db.prepare('SELECT cid, MIN(start) first, MAX(start) last FROM price_runs GROUP BY cid').all()) {
+    firstSeen.set(row.cid, row.first);
+    lastChange.set(row.cid, row.last);
+  }
+  db.close();
+}
+const workInfo = new Map();
+for (const work of data.works) {
+  const dates = [firstSeen.get(work.cid), lastChange.get(work.cid), work.date <= today ? work.date : undefined].filter(Boolean);
+  const kind = work.date > today ? 'works-upcoming' : work.date >= newSince ? 'works-new' : 'works';
+  workInfo.set(`/works/${slugs[work.cid] ?? work.cid}`, { kind, lastmod: dates.sort().at(-1) });
+}
+const groups = { 'works-upcoming': [], 'works-new': [], works: [], actress: [], list: [] };
 const errors = [];
 for (const file of htmlFiles('dist')) {
   const path = pathOf(file);
@@ -14,15 +39,18 @@ for (const file of htmlFiles('dist')) {
   if (/<meta name="robots" content="noindex/.test(html)) continue;
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   if (canonical !== `${HOST}${path}`) { errors.push(`${path} canonical=${canonical}`); continue; }
-  groups[path.startsWith('/works/') ? 'works' : path.startsWith('/actress/') ? 'actress' : 'list'].push(`${HOST}${path}`);
+  const info = workInfo.get(path);
+  if (path.startsWith('/works/') && !info) { errors.push(`${path} データに無い作品`); continue; }
+  groups[info ? info.kind : path.startsWith('/actress/') ? 'actress' : 'list'].push({ loc: `${HOST}${path}`, lastmod: info?.lastmod });
 }
 for (const old of readdirSync('dist').filter((name) => /^sitemap.*\.xml$/.test(name))) rmSync(`dist/${old}`);
 const files = [];
 for (const [name, urls] of Object.entries(groups)) {
-  urls.sort();
+  if (!urls.length) continue;
+  urls.sort((a, b) => (b.lastmod ?? '').localeCompare(a.lastmod ?? '') || a.loc.localeCompare(b.loc));
   for (let i = 0; i * CHUNK < urls.length; i += 1) {
     const file = `sitemap-${name}${i ? `-${i + 1}` : ''}.xml`;
-    writeFileSync(`dist/${file}`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.slice(i * CHUNK, (i + 1) * CHUNK).map((url) => `<url><loc>${url}</loc></url>`).join('\n')}\n</urlset>\n`);
+    writeFileSync(`dist/${file}`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.slice(i * CHUNK, (i + 1) * CHUNK).map((url) => `<url><loc>${url.loc}</loc>${url.lastmod ? `<lastmod>${url.lastmod}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`);
     files.push(file);
   }
 }
@@ -30,6 +58,6 @@ writeFileSync('dist/sitemap-index.xml', `<?xml version="1.0" encoding="UTF-8"?>\
 for (const error of errors.slice(0, 20)) console.error(`sitemap: ${error}`);
 if (errors.length) { console.error(`sitemap: canonical の外れ ${errors.length}件`); process.exit(1); }
 // 作品データの件数と、サイトマップの作品の件数がそろっているか
-const data = JSON.parse(readFileSync(process.env.AV_SAMPLE === '1' ? 'scripts/sample/works.json' : 'data/works.json', 'utf8'));
-if (groups.works.length !== data.works.length) { console.error(`sitemap: 作品ページ ${groups.works.length}件 ≠ データ ${data.works.length}件`); process.exit(1); }
+const workCount = groups.works.length + groups['works-new'].length + groups['works-upcoming'].length;
+if (workCount !== data.works.length) { console.error(`sitemap: 作品ページ ${workCount}件 ≠ データ ${data.works.length}件`); process.exit(1); }
 console.log(`sitemap: ${Object.entries(groups).map(([name, urls]) => `${name} ${urls.length.toLocaleString()}`).join('・')}（${files.length}ファイル）`);
