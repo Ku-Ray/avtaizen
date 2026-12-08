@@ -11,6 +11,7 @@ import ZeroPath from '../../components/ZeroPath.astro';
 import { actresses, castOf, castText, hasLabelPage, isFanCast, hasSeriesPage, isUpcoming, jpDate, labels, makers, offOf, priceText, saleEndIso, saleOver, seriesMap, weekday, works, yen, type Work } from '../../lib/data';
 import { atRecordMin, mdLabel, priceStats } from '../../lib/prices';
 import LiveOffer from '../../components/LiveOffer.astro';
+import ActressBox from '../../components/ActressBox.astro';
 
 export function getStaticPaths() {
   return works.map((work) => ({ params: { slug: work.slug }, props: { work } }));
@@ -119,6 +120,8 @@ const faqs = [
         </div>
       </div>
     </div>
+
+    {castList.length <= 4 && castList.slice(0, 2).map((actress) => <ActressBox actress={actress} />)}
 
     {work.samples.length > 0 && (
       <section class="gallery" aria-label="サンプル画像">

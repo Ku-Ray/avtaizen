@@ -41,6 +41,9 @@ const read = (file: string, fallback: unknown) => (existsSync(file) ? JSON.parse
 const raw = read(SAMPLE ? 'scripts/sample/works.json' : 'data/works.json', { updatedAt: '', works: [] });
 const slugs: Record<string, string> = read(SAMPLE ? 'scripts/sample/slugs.json' : 'data/slugs.json', {});
 const identified: Record<string, { names: Ref[] }> = read(SAMPLE ? 'scripts/sample/identify.json' : 'data/identify.json', { works: {} }).works ?? {};
+export interface ActressProfile { name: string; ruby?: string; bust?: string; cup?: string; waist?: string; hip?: string; height?: string; birthday?: string; blood?: string; hobby?: string; pref?: string; image?: string }
+// 女優のプロフィール（DMM 女優検索 API・scripts/actresses.mjs）
+export const actressProfiles: Record<string, ActressProfile> = read(SAMPLE ? 'scripts/sample/actresses.json' : 'data/actresses.json', { actresses: {} }).actresses ?? {};
 const identifyBlock = new Set<string>(read('src/identify_block.json', [])); // 削除依頼のあった作品
 
 // API のリンクは API 用 ID（末尾 -990〜-999）で返るので、サイト用 ID に付け替える

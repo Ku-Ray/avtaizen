@@ -13,7 +13,7 @@ concurrency: daily
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       REMOTE: ${{ secrets.DEPLOY_REMOTE }}
       DOCROOT: public_html/avtaizen.com
@@ -41,6 +41,13 @@ jobs:
         continue-on-error: true
         timeout-minutes: 20
         run: if [ -f data/identify.json ]; then node scripts/identify.mjs; fi
+        env:
+          DMM_API_ID: ${{ secrets.DMM_API_ID }}
+          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
+      - name: 女優のプロフィール（DMM 女優検索 API・7日おきに全件、ほかの日は足りない女優だけ・失敗しても止めない）
+        continue-on-error: true
+        timeout-minutes: 20
+        run: node scripts/actresses.mjs
         env:
           DMM_API_ID: ${{ secrets.DMM_API_ID }}
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}

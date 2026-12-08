@@ -1,0 +1,49 @@
+---
+// 女優の箱（作品ページ・女優ページの上）。写真・よみ・別名・カップ・3サイズ・身長・年齢・血液型・出身・趣味と、出演作・FANZA への入口
+// 項目は DMM 女優検索 API のまま（scripts/actresses.mjs）。無い項目は出さない。別名は DMM の名前の（ ）の中
+import { SITE } from '../site';
+import { actresses, actressProfiles, today, type Ref } from '../lib/data';
+
+const { actress, heading = true } = Astro.props as { actress: Ref; heading?: boolean };
+const p = actressProfiles[actress.id];
+const total = actresses.get(actress.id)?.works.length ?? 0;
+const [main, alias] = (() => {
+  const m = actress.name.match(/^(.+?)（(.+)）$/);
+  return m ? [m[1], m[2]] : [actress.name, ''];
+})();
+const ruby = p?.ruby ?? actress.ruby;
+const age = (() => {
+  if (!p?.birthday || !/^\d{4}-\d{2}-\d{2}$/.test(p.birthday)) return undefined;
+  const [y, m, d] = p.birthday.split('-').map(Number);
+  const [ty, tm, td] = today.split('-').map(Number);
+  return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0);
+})();
+const sizes = [p?.bust && `B${p.bust}${p.cup ? `(${p.cup})` : ''}`, p?.waist && `W${p.waist}`, p?.hip && `H${p.hip}`].filter(Boolean).join(' / ');
+const rows = [
+  p?.cup && ['おっぱい', `${p.cup}カップ`],
+  sizes && ['スリーサイズ', sizes],
+  p?.height && ['身長', `${p.height}cm`],
+  p?.birthday && ['生年月日', `${p.birthday.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1年$2月$3日')}${age !== undefined ? `（${age}歳）` : ''}`],
+  p?.blood && ['血液型', `${p.blood}型`],
+  p?.pref && p.pref !== p.hobby && ['出身', p.pref],
+  p?.hobby && ['趣味', p.hobby],
+].filter(Boolean) as [string, string][];
+const fanzaList = `https://al.fanza.co.jp/?lurl=${encodeURIComponent(`https://video.dmm.co.jp/av/list/?actress=${actress.id}/`)}&af_id=${SITE.affiliateId}&ch=link`;
+---
+{(p || total > 0) && (
+  <section class="actress-box" aria-label={`${main}のプロフィール`}>
+    {heading && <p class="actress-box__head">女優名：<strong>{main}</strong>{ruby && <span class="actress-box__ruby">{ruby}</span>}</p>}
+    <div class="actress-box__body">
+      {p?.image && <img class="actress-box__img" src={p.image} alt={main} width="125" height="125" loading="lazy" decoding="async" />}
+      <div>
+        {alias && <p class="actress-box__alias">別名：{alias}</p>}
+        {rows.length > 0 && <dl class="actress-box__facts">{rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+        <div class="actress-box__links">
+          {heading && total > 0 && <a class="actress-box__btn" href={`/actress/${actress.id}`}>出演作 {total}本</a>}
+          <a class="actress-box__btn actress-box__btn--fanza" href={fanzaList} target="_blank" rel="sponsored nofollow noopener">FANZAで{main}の作品を見る</a>
+        </div>
+      </div>
+    </div>
+    <small class="actress-box__src">プロフィールはDMMの女優情報より</small>
+  </section>
+)}
