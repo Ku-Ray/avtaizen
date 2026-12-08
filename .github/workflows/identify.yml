@@ -1,0 +1,58 @@
+# 記載の無い作品の女優名（特定済）の全件取得を、Mac を使わずに進める（AV大全）
+# サーバーの保管データ（avtaizen-data/identify.json）の続きのページから最大4時間取り、identify.json だけを戻す
+# 終わっていなければ自分をもう一度起こす（最大 round 8 まで）。終わったら daily を起こして公開する
+# daily と重なってもよいように、daily は全件取得の途中は identify.json を書き戻さない（daily.yml）
+name: identify
+on:
+  workflow_dispatch:
+    inputs:
+      round:
+        description: '何回目か（自動で増える）'
+        default: '1'
+concurrency: identify
+permissions:
+  actions: write
+  contents: read
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 270
+    env:
+      REMOTE: ${{ secrets.DEPLOY_REMOTE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: SSHの準備
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+      - name: 保管データ（作品と特定済）を取得
+        run: |
+          mkdir -p data
+          rsync -az -e "ssh -i ~/.ssh/id_deploy" "$REMOTE:avtaizen-data/works.json" "$REMOTE:avtaizen-data/identify.json" data/
+      - name: 全件の続きを取る（最大240分）
+        run: node scripts/identify.mjs
+        env:
+          IDENTIFY_BACKFILL: '1'
+          IDENTIFY_BUDGET_MIN: '240'
+          DMM_API_ID: ${{ secrets.DMM_API_ID }}
+          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
+      - name: identify.json だけを保管データへ戻す
+        if: always()
+        run: rsync -az -e "ssh -i ~/.ssh/id_deploy" data/identify.json "$REMOTE:avtaizen-data/"
+      - name: 続き、または公開
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if node -e "process.exit(require('./data/identify.json').backfill?.done ? 0 : 1)"; then
+            echo "全件おわり → daily で公開"
+            gh workflow run daily.yml -R "$GITHUB_REPOSITORY" -f mode=daily
+          elif [ "${{ inputs.round }}" -lt 8 ]; then
+            gh workflow run identify.yml -R "$GITHUB_REPOSITORY" -f round=$(( ${{ inputs.round }} + 1 ))
+          else
+            echo "8回で終わらなかったので止めます（手で確かめる）"
+          fi
