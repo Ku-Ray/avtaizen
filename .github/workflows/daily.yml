@@ -49,3 +49,6 @@ jobs:
       - run: npm run build
       - name: 公開
         run: rsync -azc --delete --exclude cgi-bin --exclude .well-known -e "ssh -i ~/.ssh/id_deploy" dist/ "$REMOTE:$DOCROOT/"
+      - name: IndexNow（前日からの変更を Bing などに知らせる・失敗しても止めない）
+        continue-on-error: true
+        run: node scripts/indexnow.mjs

@@ -21,3 +21,4 @@ npm run build
 # 中身の変わったファイルだけ送る（-c）。消えた作品のページはサーバーからも消す
 rsync -azc --delete --exclude cgi-bin --exclude .well-known -e "$SSH" dist/ "$REMOTE:$DOCROOT/"
 echo "公開しました：https://avtaizen.com/"
+node scripts/indexnow.mjs || true
