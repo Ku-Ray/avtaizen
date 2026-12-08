@@ -392,7 +392,7 @@ html.is-modal { overflow: hidden; }
 /* ライブチャットのオファーカード（12-08・components/LiveOffer.astro） */
 .lo { margin: 28px 0; padding: 18px 16px 14px; border: 2px solid #e60033; border-radius: 16px; background: #fff; box-shadow: 0 6px 18px rgb(230 0 51 / 12%); }
 .lo__tag { display: flex; align-items: center; margin: 0 0 6px; color: var(--sub); font-size: 12px; font-weight: 700; }
-.lo__title { margin: 12px 0 0; font-size: 21px; font-weight: 900; line-height: 1.4; }
+.lo__title { margin: 12px 0 0; font-size: 25px; font-weight: 900; line-height: 1.4; }
 .lo__title em { color: #e60033; font-style: normal; }
 .lo__banner img { display: block; width: 100%; height: auto; border-radius: 8px; }
 .lo__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0 10px; padding: 0; list-style: none; }
@@ -406,7 +406,7 @@ html.is-modal { overflow: hidden; }
 .lo__btn:hover { text-decoration: none; filter: brightness(1.06); }
 .lo__btn span { font-size: 22px; line-height: 1; }
 .lo__note { margin: 10px 0 0; color: var(--sub); font-size: 11px; line-height: 1.6; }
-@media (min-width: 760px) { .lo { padding: 22px 24px 16px; } .lo__title { font-size: 24px; } }
+@media (min-width: 760px) { .lo { padding: 22px 24px 16px; } .lo__title { font-size: 30px; } }
 /* ===== ランキングのタブ・シリーズ ===== */
 .rank-tabs { display: flex; gap: 4px; margin: 0 0 12px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
 .rank-tabs a { flex: none; padding: 10px 16px; border-radius: 8px 8px 0 0; color: var(--sub); font-size: 14px; font-weight: 700; text-decoration: none; }
@@ -423,3 +423,21 @@ html.is-modal { overflow: hidden; }
 .series-rank__name { font-weight: 700; line-height: 1.5; }
 .series-rank__meta, .series-rank__top { color: var(--sub); font-size: 13px; }
 .series-rank__meta b { color: var(--red); }
+
+/* 女優の箱（ActressBox） */
+.actress-box { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.main .actress-box__head { margin: 0 0 8px; font-size: 14px; }
+.actress-box__head strong { font-size: 20px; }
+.actress-box__ruby { margin-left: .5em; color: var(--sub); font-size: 13px; }
+.actress-box__body { display: flex; gap: 14px; align-items: flex-start; }
+.actress-box__img { flex: none; width: 110px; height: 110px; object-fit: cover; border-radius: 8px; background: #eee; }
+.main .actress-box__alias { margin: 0 0 6px; font-size: 13px; color: var(--sub); }
+.actress-box__facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; font-size: 14px; }
+.actress-box__facts div { display: flex; gap: 6px; }
+.actress-box__facts dt { color: var(--sub); }
+.actress-box__facts dd { margin: 0; font-weight: 700; }
+.actress-box__links { display: flex; flex-wrap: wrap; gap: 8px; }
+.actress-box__btn { display: inline-block; padding: 7px 12px; border-radius: 6px; background: #333; color: #fff !important; font-size: 13px; font-weight: 700; text-decoration: none !important; }
+.actress-box__btn--fanza { background: var(--red); }
+.actress-box__src { display: block; margin-top: 6px; color: var(--sub); font-size: 11px; }
+@media (max-width: 600px) { .actress-box__img { width: 84px; height: 84px; } .actress-box__facts { font-size: 13px; gap: 2px 12px; } }
