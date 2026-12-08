@@ -9,6 +9,7 @@ import WorkFacts from '../../components/WorkFacts.astro';
 import ZeroPath from '../../components/ZeroPath.astro';
 import { actresses, castText, hasLabelPage, hasSeriesPage, isUpcoming, jpDate, labels, makers, offOf, priceText, saleEndIso, saleOver, seriesMap, weekday, works, yen, type Work } from '../../lib/data';
 import { atRecordMin, mdLabel, priceStats } from '../../lib/prices';
+import { FANZA_LIVE } from '../../lib/live';
 
 export function getStaticPaths() {
   return works.map((work) => ({ params: { slug: work.slug }, props: { work } }));
@@ -143,6 +144,14 @@ const faqs = [
         </tbody>
       </table>
     </div>
+
+    <aside class="live-cards" aria-label="PR">
+      <p class="live-cards__head">今すぐ生で見たいなら<small>PR</small></p>
+      <a class="live-card" href={FANZA_LIVE.url} target="_blank" rel="sponsored nofollow noopener">
+        <img src={FANZA_LIVE.banner.src} alt="" width="150" height="125" loading="lazy" decoding="async" />
+        <span><span class="live-dot">LIVE</span><b>AV女優のエロ配信</b><small>FANZAライブチャット。待機中の部屋は登録なしでのぞけます</small><em>配信中のAV女優を見る ›</em></span>
+      </a>
+    </aside>
 
     {byActress.map(({ actress, total, list }, index) => (
       <section id={index === 0 ? 'same-actress' : undefined}>

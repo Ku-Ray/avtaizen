@@ -226,7 +226,7 @@ const NAV = [
       });
     </script>
     <script is:inline>
-      // GA4 のイベント（12-08）。パラメータ名は GA4 のカスタム定義と同じ：placement・page_type・cid・dest・sample_kind・search_hit
+      // GA4 のイベント（12-08）。パラメータ名は GA4 のカスタム定義と同じ（cid は GA4 の予約語なので work_cid）：placement・page_type・work_cid・dest・sample_kind・search_hit
       (function () {
         if (typeof gtag !== 'function') return;
         var path = location.pathname.replace(/\.html$/, '');
@@ -236,7 +236,8 @@ const NAV = [
         var lastSampleCid = '';
         if (document.title.indexOf('ページが見つかりません') === 0) gtag('event', 'page_not_found', { page_type: '404', search_term: path });
         var PLACES = [['sample-modal__cta', 'サンプルの中'], ['zero-path__btn', '安く観る道'], ['offer-chip--first', '初めての方'],
-          ['sticky-bar', '下の固定バー'], ['work-buy', '作品の下のボタン'], ['work-hero__cta', '作品の主ボタン'], ['work-tile', 'カード'], ['rank-row', 'ランキング']];
+          ['sticky-bar', '下の固定バー'], ['work-buy', '作品の下のボタン'], ['work-hero__cta', '作品の主ボタン'], ['work-tile', 'カード'], ['rank-row', 'ランキング'],
+          ['hero-slide--ad', 'カルーセル'], ['live-band', '女優ページの帯'], ['live-card', '作品ページのライブ枠']];
         function place(a) {
           for (var i = 0; i < PLACES.length; i++) if (a.closest('.' + PLACES[i][0]) || a.classList.contains(PLACES[i][0])) return PLACES[i][1];
           return 'その他';
@@ -253,7 +254,7 @@ const NAV = [
           if (a) {
             var lurl = '';
             try { lurl = new URL(a.href).searchParams.get('lurl') || ''; } catch (e) {}
-            gtag('event', 'fanza_click', { placement: place(a), page_type: pageType, cid: cidOf(a),
+            gtag('event', 'fanza_click', { placement: place(a), page_type: pageType, work_cid: cidOf(a),
               dest: /monthly/.test(lurl) ? '見放題' : /live/.test(lurl) ? 'ライブチャット' : '作品', transport_type: 'beacon' });
             return;
           }
@@ -262,7 +263,7 @@ const NAV = [
             var sbox = s.closest('.work-tile, .rank-row, article, li');
             var link = sbox && sbox.querySelector('a[href^="/works/"]');
             lastSampleCid = s.hasAttribute('data-sample-play') ? pageCid : (link ? link.getAttribute('href').split('/')[2].replace(/\.html$/, '') : '');
-            gtag('event', 'sample_play', { page_type: pageType, placement: s.hasAttribute('data-sample-play') ? '作品ページ' : 'カード', cid: lastSampleCid,
+            gtag('event', 'sample_play', { page_type: pageType, placement: s.hasAttribute('data-sample-play') ? '作品ページ' : 'カード', work_cid: lastSampleCid,
               sample_kind: (s.hasAttribute('data-sample-play') || s.getAttribute('data-sample-src')) ? '動画' : '画像だけ' });
           }
         }, true);

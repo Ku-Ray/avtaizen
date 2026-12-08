@@ -3,6 +3,7 @@
 import Base from '../../layouts/Base.astro';
 import TileGrid from '../../components/TileGrid.astro';
 import ActressStats from '../../components/ActressStats.astro';
+import { FANZA_LIVE } from '../../lib/live';
 import { actresses, byRank, isUpcoming, jpDate, type Group } from '../../lib/data';
 
 export function getStaticPaths() {
@@ -32,6 +33,9 @@ const description = `${group.name}${group.ruby ? `（${group.ruby}）` : ''}のF
       <TileGrid works={popular} ranked eager={upcoming.length ? 0 : 6} />
     </section>
   )}
+  <a class="live-band" href={FANZA_LIVE.url} target="_blank" rel="sponsored nofollow noopener">
+    <span class="live-dot">LIVE</span><span class="live-band__text"><b>AV女優の生配信を見るなら</b>FANZAライブチャット・AV女優1,000人以上が登録</span><span class="live-band__go">のぞく ›</span>
+  </a>
   <ActressStats group={group} />
   {released.length > 0 && (
     <section class="section">
