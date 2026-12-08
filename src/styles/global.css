@@ -251,6 +251,11 @@ h1, h2, h3 { line-height: 1.4; }
 .sample-strip img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 4px; background: #eee; }
 .main .answer-box { margin: 12px 0; padding: 10px 12px; border-left: 4px solid var(--red); border-radius: 6px; background: #fff0f3; font-size: 14px; }
 .answer-box small { display: block; margin-top: 4px; color: var(--sub); font-size: 12px; }
+.main .answer-box--top { margin: 4px 0 12px; padding: 10px 14px; font-size: 15px; }
+.answer-box__q { font-weight: 700; margin-right: .4em; }
+.answer-box__a { font-size: 22px; font-weight: 800; line-height: 1.4; }
+.answer-box__a a { color: var(--red); }
+.answer-box__tag { display: inline-block; margin-left: .5em; padding: 1px 8px; border-radius: 999px; background: var(--red); color: #fff; font-size: 12px; font-weight: 700; vertical-align: 3px; }
 .main .work-summary { margin: 12px 0 1.5em; }
 .zero-path { margin: 12px 0; padding: 10px 12px; border: 2px solid var(--red); border-radius: 8px; background: #fff0f3; font-size: 14px; }
 .main .zero-path p { margin: 0 0 6px; }

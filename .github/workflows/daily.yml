@@ -37,6 +37,13 @@ jobs:
         env:
           DMM_API_ID: ${{ secrets.DMM_API_ID }}
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
+      - name: 記載の無い作品の女優名（ファンの投稿サイト × DMM 女優検索・保管データに identify.json があるときだけ・失敗しても止めない）
+        continue-on-error: true
+        timeout-minutes: 20
+        run: if [ -f data/identify.json ]; then node scripts/identify.mjs; fi
+        env:
+          DMM_API_ID: ${{ secrets.DMM_API_ID }}
+          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
       - name: Search Console の数字を保存（ログには出さない・失敗しても公開は続ける）
         continue-on-error: true
         run: |

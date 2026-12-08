@@ -4,7 +4,7 @@
 //  ② それ以外 → 同じ女優（出演者名が無ければ同じレーベル・メーカー）の作品のうち、いちばん安い300円以下の1本（VR は VR 同士・出演4人以下）
 // 月額の金額・クーポンの額は書かない（変わるため。公式で確かめてもらう）
 import { SITE } from '../site';
-import { actresses, isUpcoming, isVR, labels, makers, priceText, workPath, type Work } from '../lib/data';
+import { actresses, isUpcoming, isVR, labels, makers, priceText, workPath, type Work, castOf } from '../lib/data';
 
 const { work } = Astro.props as { work: Work };
 const CHEAP = 300;
@@ -14,11 +14,11 @@ const cheapest = (list: Work[] = []) => list.filter(cheaper).sort((a, b) => a.pr
 let pick: Work | undefined;
 let who = '';
 if (!work.subscription) {
-  for (const actress of work.actresses.slice(0, 2)) {
+  for (const actress of castOf(work).slice(0, 2)) {
     pick = cheapest(actresses.get(actress.id)?.works);
     if (pick) { who = actress.name; break; }
   }
-  if (!pick && work.actresses.length === 0) {
+  if (!pick && castOf(work).length === 0) {
     const group = (work.label && labels.get(work.label.id)) || (work.maker && makers.get(work.maker.id));
     pick = group ? cheapest(group.works) : undefined;
     if (pick && group) who = group.name;
@@ -36,7 +36,7 @@ const short = (text: string) => (text.length > 28 ? `${text.slice(0, 28)}…` : 
 ) : pick ? (
   <aside class="zero-path">
     <p class="zero-path__title">{who}の作品を{priceText(pick)}で観るなら</p>
-    <p>{work.actresses.length ? `${who}の出演作` : `${who}の作品`}でいちばん安いのは「{short(pick.title)}」の<strong>{priceText(pick)}</strong>です（{pick.fetched} 時点）。</p>
+    <p>{castOf(work).length ? `${who}の出演作` : `${who}の作品`}でいちばん安いのは「{short(pick.title)}」の<strong>{priceText(pick)}</strong>です（{pick.fetched} 時点）。</p>
     <a class="zero-path__btn" href={workPath(pick)}>{pick.code}を見る（{priceText(pick)}）</a>
   </aside>
 ) : null}

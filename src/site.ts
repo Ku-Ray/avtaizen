@@ -8,4 +8,6 @@ export const SITE = {
   description: 'FANZAで配信中・発売予定のAVを品番から探せるカタログ。出演女優・発売日・メーカー・サンプル動画をまとめています。',
   // DMMアフィリエイトのサイト用ID。site.json で差し替える
   affiliateId: site.affiliateId as string,
+  // 削除・訂正の依頼の窓口（フォームの URL）。site.json の contact。無いあいだは about に「近日」と出す
+  contact: (site as { contact?: string }).contact ?? '',
 };

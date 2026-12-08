@@ -14,6 +14,7 @@ export interface Work {
   date: string;
   minutes?: number;
   actresses: Ref[];
+  fanCast: Ref[]; // FANZA に記載が無い作品で、ファンの投稿サイトの名前が DMM の女優と一致したもの（scripts/identify.mjs）
   directors: Ref[];
   maker?: Ref;
   label?: Ref;
@@ -39,6 +40,8 @@ const SAMPLE = process.env.AV_SAMPLE === '1';
 const read = (file: string, fallback: unknown) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback);
 const raw = read(SAMPLE ? 'scripts/sample/works.json' : 'data/works.json', { updatedAt: '', works: [] });
 const slugs: Record<string, string> = read(SAMPLE ? 'scripts/sample/slugs.json' : 'data/slugs.json', {});
+const identified: Record<string, { names: Ref[] }> = read(SAMPLE ? 'scripts/sample/identify.json' : 'data/identify.json', { works: {} }).works ?? {};
+const identifyBlock = new Set<string>(read('src/identify_block.json', [])); // 削除依頼のあった作品
 
 // API のリンクは API 用 ID（末尾 -990〜-999）で返るので、サイト用 ID に付け替える
 const toSiteId = (url = '') => url.replace(/(af_id|affi_id)=[^&/]+-99\d/, `$1=${SITE.affiliateId}`);
@@ -59,6 +62,7 @@ export const works: Work[] = (raw.works as Work[])
     label: named(work.label),
     series: named(work.series),
     movie: work.movie ? toSiteId(work.movie) : undefined,
+    fanCast: work.actresses.length === 0 && !identifyBlock.has(work.cid) ? (identified[work.cid]?.names ?? []) : [],
   }))
   .sort((a, b) => b.date.localeCompare(a.date) || a.code.localeCompare(b.code));
 
@@ -80,7 +84,10 @@ function groupBy(pick: (work: Work) => Ref[] | Ref | undefined): Map<string, Gro
   }
   return map;
 }
-export const actresses = groupBy((work) => work.actresses);
+// 女優ページの作品＝FANZA に名前のある作品＋ファンの投稿サイトで名前が分かった作品（素人名義など）
+export const actresses = groupBy((work) => [...work.actresses, ...work.fanCast]);
+export const castOf = (work: Work) => (work.actresses.length ? work.actresses : work.fanCast);
+export const isFanCast = (work: Work) => work.actresses.length === 0 && work.fanCast.length > 0;
 export const makers = groupBy((work) => work.maker);
 export const labels = groupBy((work) => work.label);
 export const seriesMap = groupBy((work) => work.series);
@@ -137,7 +144,7 @@ export const weekday = (date: string) => WEEK[new Date(`${date}T00:00:00Z`).getU
 export const yen = (value?: number) => (value === undefined ? '' : `${value.toLocaleString('ja-JP')}円`);
 export const smallSample = (url: string) => url.replace(/jp-(\d+)\.jpg$/, '-$1.jpg');
 export const castText = (work: Work, max = 3) => {
-  const names = work.actresses.map((actress) => actress.name);
+  const names = castOf(work).map((actress) => actress.name);
   return names.length > max ? `${names.slice(0, max).join('、')} ほか` : names.join('、');
 };
 export const workPath = (work: Work) => `/works/${work.slug}`;

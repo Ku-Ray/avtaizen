@@ -1,7 +1,7 @@
 ---
 // 女優ページの「数字で見る」欄。カタログにある出演作（直近1年＋発売予定）を数えるだけ（文章・評価は入れない）
 // 決まり：すべての出演作ではないと書く。数が足りない項目は出さない（推測で埋めない）。名前は FANZA の表記のまま
-import { hasLabelPage, hasSeriesPage, isUpcoming, isVR, jpDate, offOf, priceText, workPath, type Group, type Work } from '../lib/data';
+import { hasLabelPage, hasSeriesPage, isUpcoming, isVR, jpDate, offOf, priceText, workPath, type Group, type Work, castOf } from '../lib/data';
 import { latestDate } from '../lib/prices';
 
 const { group } = Astro.props as { group: Group };
@@ -32,11 +32,11 @@ const makerTop = count((work) => work.maker, 2, 6);
 const labelTop = count((work) => work.label, 2, 6).filter((entry) => !makerTop.some((maker) => maker.name === entry.name));
 const seriesTop = count((work) => work.series, 2, 5);
 // 共演の多い女優（出演4人以下の作品だけ数える＝総集編で数がふくらまないように）
-const coStars = count((work) => (work.actresses.length <= 4 ? work.actresses.filter((actress) => actress.id !== group.id) : []));
+const coStars = count((work) => (castOf(work).length <= 4 ? castOf(work).filter((actress) => actress.id !== group.id) : []));
 // 出演者の人数・ベスト総集編・VR
-const solo = works.filter((work) => work.actresses.length === 1).length;
-const few = works.filter((work) => work.actresses.length >= 2 && work.actresses.length <= 4).length;
-const many = works.filter((work) => work.actresses.length >= 5).length;
+const solo = works.filter((work) => castOf(work).length === 1).length;
+const few = works.filter((work) => castOf(work).length >= 2 && castOf(work).length <= 4).length;
+const many = works.filter((work) => castOf(work).length >= 5).length;
 const best = works.filter((work) => work.genres.some((genre) => genre.name === 'ベスト・総集編')).length;
 const vr = works.filter(isVR).length;
 // 今の価格帯（発売済みの作品の、最後に取得した価格）

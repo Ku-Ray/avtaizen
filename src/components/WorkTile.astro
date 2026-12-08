@@ -1,7 +1,7 @@
 ---
 // 作品カード：パッケージ → バッジ（順位・割引・昨日より↓・記録上の最安値・セールの残り）→ 品番 → 作品名 → 出演 → レーベル → 価格の行 → 前回のセール → ボタン2つ
 // 画像は加工しない（DMM 規約）。バッジは画像に重ねず、画像の下に出す。セールの残り時間はブラウザで数える（Base.astro）
-import { castText, hasLabelPage, offOf, saleEndIso, saleOver, workPath, type Work, cardImage } from '../lib/data';
+import { castText, hasLabelPage, offOf, saleEndIso, saleOver, workPath, type Work, cardImage, castOf } from '../lib/data';
 import { atRecordMin, mdLabel, priceDrop, priceStats } from '../lib/prices';
 import SampleButton from './SampleButton.astro';
 import WorkFacts from './WorkFacts.astro';
@@ -30,7 +30,7 @@ const showEnd = endIso && !saleOver(work) && off > 0 && Date.parse(endIso) - Dat
     )}
     <p class="work-tile__code">{work.code}</p>
     <h3 class="work-tile__title"><a href={workPath(work)}>{work.title}</a></h3>
-    {work.actresses.length > 0 && <p class="work-tile__cast">{castText(work, 2)}</p>}
+    {castOf(work).length > 0 && <p class="work-tile__cast">{castText(work, 2)}</p>}
     {work.label && <p class="work-tile__label">{hasLabelPage(work.label.id) ? <a href={`/label/${work.label.id}`}>{work.label.name}</a> : work.label.name}</p>}
     <WorkFacts work={work} />
     {lastSale && <p class="work-tile__sale">前回のセール：{mdLabel(lastSale.begin)}〜{lastSale.end ? mdLabel(lastSale.end) : ''}</p>}

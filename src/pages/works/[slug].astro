@@ -1,13 +1,14 @@
 ---
 // 作品ページ。最初の画面＝パッケージ（押すとサンプル動画）→ ▶サンプル・FANZA のボタン → 価格とセール。その下にサンプル画像・出演の答え・価格の記録・作品情報・関連作品
 // 文章は API のデータから組み立てる（AI の紹介文・一言・見どころは入れない）。DMM の商品説明文・レビュー本文は使わない
+// FANZA に出演者の記載が無い作品は、ファンの投稿サイトの名前が DMM の女優と一致したときだけ「特定済」として出す（data.ts の fanCast）
 import Base from '../../layouts/Base.astro';
 import PriceHistory from '../../components/PriceHistory.astro';
 import TileGrid from '../../components/TileGrid.astro';
 import WorkCompare from '../../components/WorkCompare.astro';
 import WorkFacts from '../../components/WorkFacts.astro';
 import ZeroPath from '../../components/ZeroPath.astro';
-import { actresses, castText, hasLabelPage, hasSeriesPage, isUpcoming, jpDate, labels, makers, offOf, priceText, saleEndIso, saleOver, seriesMap, weekday, works, yen, type Work } from '../../lib/data';
+import { actresses, castOf, castText, hasLabelPage, isFanCast, hasSeriesPage, isUpcoming, jpDate, labels, makers, offOf, priceText, saleEndIso, saleOver, seriesMap, weekday, works, yen, type Work } from '../../lib/data';
 import { atRecordMin, mdLabel, priceStats } from '../../lib/prices';
 import LiveOffer from '../../components/LiveOffer.astro';
 
@@ -17,7 +18,9 @@ export function getStaticPaths() {
 const { work } = Astro.props as { work: Work };
 const upcoming = isUpcoming(work);
 const cast = castText(work, 4);
-const hasCast = work.actresses.length > 0;
+const castList = castOf(work);
+const hasCast = castList.length > 0;
+const fan = isFanCast(work);
 const stats = priceStats(work.cid);
 const off = offOf(work);
 const price = priceText(work);
@@ -32,7 +35,7 @@ const take = (list: Work[] | undefined, max = 8) => {
   picked.forEach((other) => used.add(other.cid));
   return picked;
 };
-const byActress = work.actresses.slice(0, 2).map((actress) => ({ actress, total: actresses.get(actress.id)?.works.length ?? 0, list: take(actresses.get(actress.id)?.works) })).filter((row) => row.list.length > 0);
+const byActress = castList.slice(0, 2).map((actress) => ({ actress, total: actresses.get(actress.id)?.works.length ?? 0, list: take(actresses.get(actress.id)?.works) })).filter((row) => row.list.length > 0);
 const sameSeries = work.series ? take(seriesMap.get(work.series.id)?.works) : [];
 const similarGroup = (work.label && (labels.get(work.label.id)?.works.length ?? 0) > 1 ? labels.get(work.label.id) : undefined) ?? (work.maker ? makers.get(work.maker.id) : undefined);
 const similar = take(similarGroup?.works);
@@ -40,10 +43,11 @@ const compare = [work, ...[...byActress.flatMap((row) => row.list), ...sameSerie
 
 // 見出しと説明
 const headTitle = work.title.length > 14 ? `${work.title.slice(0, 14)}…` : work.title;
-const headCast = hasCast ? `${work.actresses.slice(0, 2).map((a) => a.name).join('・')}${work.actresses.length > 2 ? 'ほか' : ''} ` : '';
+const headCast = hasCast ? `${castList.slice(0, 2).map((a) => a.name).join('・')}${castList.length > 2 ? 'ほか' : ''} ` : '';
 const h1 = `${work.code} ${headCast}『${headTitle}』`;
 const title = `${work.code} ${work.title}${cast ? `（${cast}）` : ''} 無料サンプル動画`;
-const description = `${work.code}「${work.title}」${hasCast ? `の出演女優は${cast}。` : '。'}${upcoming ? `${jpDate(work.date)}発売予定` : `${jpDate(work.date)}発売`}${work.maker ? `・${work.maker.name}` : ''}。FANZA公式の無料サンプル動画・サンプル画像${stats ? `、記録上の最安値${yen(stats.min)}` : ''}と、同じ女優・シリーズの作品をまとめています。`;
+// 検索結果の説明文は女優名から（上位の av-wiki・erodougazo も説明文の頭が女優名。12-08 Google）
+const description = `${hasCast ? `${work.code}の女優は${cast}。` : ''}${work.code}「${work.title}」。${upcoming ? `${jpDate(work.date)}発売予定` : `${jpDate(work.date)}発売`}${work.maker ? `・${work.maker.name}` : ''}。FANZA公式の無料サンプル動画・サンプル画像${stats ? `、記録上の最安値${yen(stats.min)}` : ''}と、同じ女優・シリーズの作品をまとめています。`;
 const crumbs = [
   ...(work.maker ? [{ name: work.maker.name, path: `/maker/${work.maker.id}` }] : []),
   ...(work.label && hasLabelPage(work.label.id) && work.label.name !== work.maker?.name ? [{ name: work.label.name, path: `/label/${work.label.id}` }] : []),
@@ -54,16 +58,16 @@ const crumbs = [
 const genreNames = work.genres.map((genre) => genre.name).filter((name) => !/ハイビジョン|独占配信|4K|8K|サンプル動画|単体作品|デジモ|時間以上作品|ベスト・総集編|VR専用|ハイクオリティVR|配信専用|期間限定セール|アウトレット|お買い得/.test(name)).slice(0, 3);
 const brand = work.maker ? `${work.maker.name}${work.label && work.label.name !== work.maker.name && !/^[-－ー\s]*$/.test(work.label.name) ? `のレーベル「${work.label.name}」` : ''}` : '';
 const summary = [
-  `${work.code}は、${brand ? `${brand}から` : ''}${jpDate(work.date)}に${upcoming ? '発売予定' : '発売'}の${work.minutes ? `${work.minutes}分の` : ''}作品${hasCast ? `で、出演は${cast}です。` : 'です。FANZAの作品情報に出演者の記載はありません。'}`,
+  `${work.code}は、${brand ? `${brand}から` : ''}${jpDate(work.date)}に${upcoming ? '発売予定' : '発売'}の${work.minutes ? `${work.minutes}分の` : ''}作品${hasCast && !fan ? `で、出演は${cast}です。` : fan ? `です。FANZAの作品情報に出演者の記載はありませんが、ファンの投稿サイトでは${cast}とされています。` : 'です。FANZAの作品情報に出演者の記載はありません。'}`,
   genreNames.length ? `ジャンルは${genreNames.map((name) => `「${name}」`).join('')}など。` : '',
   work.reviewCount > 0 && work.reviewAverage !== undefined ? `FANZAのレビューは★${work.reviewAverage.toFixed(1)}（${work.reviewCount}件）。` : '',
 ].join('');
 
 // よくある質問（答えはデータだけ）
 const esc = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-const castLinks = work.actresses.map((actress) => `<a href="/actress/${actress.id}">${esc(actress.name)}</a>`).join('、');
+const castLinks = castList.map((actress) => `<a href="/actress/${actress.id}">${esc(actress.name)}</a>`).join('、');
 const faqs = [
-  { q: `${work.code}の出演女優は誰？`, a: hasCast ? `FANZAの作品情報では${castLinks}です。` : 'FANZAの作品情報に出演者の記載はありません。' },
+  { q: `${work.code}の出演女優は誰？`, a: fan ? `FANZAの作品情報に出演者の記載はありません。ファンの投稿サイト（av-wiki）では${castLinks}とされ、DMMに同じ名前の女優が登録されています。` : hasCast ? `FANZAの作品情報では${castLinks}です。` : 'FANZAの作品情報に出演者の記載はありません。' },
   { q: `${work.code}の発売日はいつ？`, a: `<a href="/date/${work.date}">${jpDate(work.date)}（${weekday(work.date)}）</a>${upcoming ? 'の発売予定です。発売前でもFANZAで予約できます。' : 'に発売されました。'}` },
   { q: `${work.code}のサンプル動画はある？`, a: `${work.movie ? 'あります。このページの画像か「▶ サンプル再生」を押すと、FANZA公式のサンプル動画が無料で再生されます。' : `FANZAのサンプル動画はありません（${asOf}時点）。`}${work.samples.length ? `サンプル画像は${work.samples.length}枚です。` : ''}` },
   ...(price ? [{ q: `${work.code}の値段は？`, a: `${asOf}時点で${price}${saleOn ? `（定価${yen(work.listPrice)}から${off}%OFF・${esc(work.sale!.title)}）` : ''}です。${stats ? `記録上の最安値は${yen(stats.min)}（${stats.minDate}）です。` : ''}${work.subscription ? '月額の見放題ch デラックスの対象です。' : ''}` }] : []),
@@ -73,6 +77,14 @@ const faqs = [
   <article class="work">
     <h1 class="work-hero__title">{h1}</h1>
     {work.title.length > 14 && <p class="work-hero__full">{work.title}</p>}
+    <p class={`answer-box answer-box--top${fan ? ' answer-box--fan' : ''}`}>
+      <span class="answer-box__q">{work.code}の女優は</span>
+      <span class="answer-box__a">{hasCast ? castList.map((actress, i) => (<>{i > 0 && '、'}<a href={`/actress/${actress.id}`}>{actress.name}</a></>)) : '記載なし'}</span>
+      {fan && <span class="answer-box__tag">特定済</span>}
+      <small>{fan
+        ? <>FANZAに記載なし・ファンの投稿サイト（av-wiki.net）の情報・<a href="/about#identify">特定済とは／間違い・削除のご依頼</a></>
+        : <>FANZAの作品情報より・{asOf}時点</>}{upcoming && <>・配信開始 {jpDate(work.date)}（予定）</>}{byActress.length > 0 && <> → <a href="#same-actress">{castList[0].name}のほかの作品</a></>}</small>
+    </p>
     <div class="work-hero">
       <div class="work-hero__media">
         {work.movie ? (
@@ -131,11 +143,6 @@ const faqs = [
     )}
     <LiveOffer price={upcoming ? undefined : price || undefined} />
 
-    <p class="answer-box">
-      <strong>{work.code}の出演</strong>：{hasCast ? work.actresses.map((actress, i) => (<>{i > 0 && '、'}<a href={`/actress/${actress.id}`}>{actress.name}</a></>)) : '記載なし'}
-      {upcoming && <>　<strong>配信開始</strong>：{jpDate(work.date)}（予定）</>}
-      <small>FANZAの作品情報より・{asOf}時点{byActress.length > 0 && <> → <a href="#same-actress">同じ女優の出演作</a></>}</small>
-    </p>
     <p class="work-summary">{summary}</p>
 
     <ZeroPath work={work} />
@@ -147,7 +154,7 @@ const faqs = [
       <table class="facts">
         <tbody>
           <tr><th>作品名</th><td>{work.title}</td></tr>
-          <tr><th>出演</th><td class="cast">{hasCast ? work.actresses.map((actress, i) => (<>{i > 0 && '、'}<a href={`/actress/${actress.id}`}>{actress.name}</a></>)) : <span class="muted">記載なし</span>}</td></tr>
+          <tr><th>出演</th><td class="cast">{hasCast ? castList.map((actress, i) => (<>{i > 0 && '、'}<a href={`/actress/${actress.id}`}>{actress.name}</a></>)) : <span class="muted">記載なし</span>}{fan && <span class="muted">（特定済・FANZAの記載なし）</span>}</td></tr>
           <tr><th>品番</th><td>{work.code}{work.code !== work.cid.toUpperCase() && <span class="muted">（FANZAの商品ID：{work.cid}）</span>}</td></tr>
           <tr><th>{upcoming ? '発売予定日' : '発売日'}</th><td><a href={`/date/${work.date}`}>{jpDate(work.date)}（{weekday(work.date)}）</a></td></tr>
           {work.minutes && <tr><th>収録時間</th><td>{work.minutes}分</td></tr>}
