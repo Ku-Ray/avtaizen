@@ -55,6 +55,14 @@ const NAV = [
     <link rel="icon" href="/favicon.png" type="image/png" sizes="96x96" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://pics.dmm.co.jp" />
+    <!-- GA4（12-08）。イベント：fanza_click（キーイベント）・sample_play・code_search・page_not_found。送るのは下の script -->
+    <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-N945G0G9R5"></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag('js', new Date());
+      gtag('config', 'G-N945G0G9R5');
+    </script>
     {breadcrumbLd && <script type="application/ld+json" set:html={breadcrumbLd} />}
   </head>
   <body>
@@ -216,6 +224,56 @@ const NAV = [
         event.preventDefault();
         location.href = `/works/${match[1]}-${match[2].padStart(3, '0')}${match[3]}`;
       });
+    </script>
+    <script is:inline>
+      // GA4 のイベント（12-08）。パラメータ名は GA4 のカスタム定義と同じ：placement・page_type・cid・dest・sample_kind・search_hit
+      (function () {
+        if (typeof gtag !== 'function') return;
+        var path = location.pathname.replace(/\.html$/, '');
+        var pageType = /^\/works\//.test(path) ? '作品' : /^\/actress\//.test(path) ? '女優'
+          : /^\/(maker|label|series|genre|date)\//.test(path) ? '一覧' : path === '/' ? 'トップ' : '入口ほか';
+        var pageCid = pageType === '作品' ? path.split('/')[2] : '';
+        var lastSampleCid = '';
+        if (document.title.indexOf('ページが見つかりません') === 0) gtag('event', 'page_not_found', { page_type: '404', search_term: path });
+        var PLACES = [['sample-modal__cta', 'サンプルの中'], ['zero-path__btn', '安く観る道'], ['offer-chip--first', '初めての方'],
+          ['sticky-bar', '下の固定バー'], ['work-buy', '作品の下のボタン'], ['work-hero__cta', '作品の主ボタン'], ['work-tile', 'カード'], ['rank-row', 'ランキング']];
+        function place(a) {
+          for (var i = 0; i < PLACES.length; i++) if (a.closest('.' + PLACES[i][0]) || a.classList.contains(PLACES[i][0])) return PLACES[i][1];
+          return 'その他';
+        }
+        function cidOf(a) {
+          if (a.closest('.sample-modal')) return lastSampleCid || pageCid;
+          if (a.closest('.work-hero, .work-buy, .sticky-bar, .offer-chips')) return pageCid;
+          var box = a.closest('.work-tile, .rank-row, article, li');
+          var link = box && box.querySelector('a[href^="/works/"]');
+          return link ? link.getAttribute('href').split('/')[2].replace(/\.html$/, '') : pageCid;
+        }
+        document.addEventListener('click', function (event) {
+          var a = event.target.closest && event.target.closest('a[rel~="sponsored"]');
+          if (a) {
+            var lurl = '';
+            try { lurl = new URL(a.href).searchParams.get('lurl') || ''; } catch (e) {}
+            gtag('event', 'fanza_click', { placement: place(a), page_type: pageType, cid: cidOf(a),
+              dest: /monthly/.test(lurl) ? '見放題' : /live/.test(lurl) ? 'ライブチャット' : '作品', transport_type: 'beacon' });
+            return;
+          }
+          var s = event.target.closest && event.target.closest('[data-sample-src], [data-sample-play]');
+          if (s) {
+            var sbox = s.closest('.work-tile, .rank-row, article, li');
+            var link = sbox && sbox.querySelector('a[href^="/works/"]');
+            lastSampleCid = s.hasAttribute('data-sample-play') ? pageCid : (link ? link.getAttribute('href').split('/')[2].replace(/\.html$/, '') : '');
+            gtag('event', 'sample_play', { page_type: pageType, placement: s.hasAttribute('data-sample-play') ? '作品ページ' : 'カード', cid: lastSampleCid,
+              sample_kind: (s.hasAttribute('data-sample-play') || s.getAttribute('data-sample-src')) ? '動画' : '画像だけ' });
+          }
+        }, true);
+        document.addEventListener('submit', function (event) {
+          var form = event.target.closest && event.target.closest('[data-code-search]');
+          if (!form) return;
+          var q = (new FormData(form).get('q') || '').toString().trim();
+          gtag('event', 'code_search', { search_term: q, page_type: pageType,
+            search_hit: /^\d*[a-z]+-?\d+[a-z]*$/i.test(q.replace(/\s+/g, '')) ? '品番の形' : '品番でない', transport_type: 'beacon' });
+        }, true);
+      })();
     </script>
   </body>
 </html>
