@@ -12,8 +12,8 @@ const b = LIVE_BANNERS[banner];
 ---
 <aside class="lo" aria-label="PR">
   <p class="lo__tag"><span class="live-dot">LIVE</span>FANZAライブチャット<small>PR</small></p>
-  <p class="lo__title">サンプルで火がついたら、<br />次は<em>AV女優と生で。</em></p>
   <a class="lo__banner" href={b.url} target="_blank" rel="sponsored nofollow noopener"><img src={b.src} alt="FANZAライブチャット AV女優の生配信" width={b.width} height={b.height} loading="lazy" decoding="async" /></a>
+  <p class="lo__title">AVは観るだけ。<br />こっちは、AV女優が<em>あなたに反応する。</em></p>
   <ul class="lo__stats">
     <li><span>配信に登録のAV女優</span><b>{LIVE_FACTS.avCount}<small>人</small></b></li>
     <li><span>待機中ののぞき</span><b>0<small>円</small></b></li>
@@ -21,7 +21,7 @@ const b = LIVE_BANNERS[banner];
   </ul>
   {price
     ? <p class="lo__hl">この作品は{price}。生配信なら<b>のぞくだけは0円</b>、話しかけても初回は<b>クーポン{LIVE_FACTS.coupon}円分</b>から。</p>
-    : <p class="lo__hl">AVは撮り終わった映像。こっちは<b>今その場で動く</b>AV女優。<b>のぞくだけは0円</b>です。</p>}
+    : <p class="lo__hl">気になる子を<b>のぞくだけは0円</b>。話しかけても、初回は<b>クーポン{LIVE_FACTS.coupon}円分</b>から。</p>}
   <a class="lo__btn" href={b.url} target="_blank" rel="sponsored nofollow noopener">配信中のAV女優を無料でのぞく<span aria-hidden="true">›</span></a>
   <p class="lo__note">FANZAと同じアカウントで入れます・明細は「DMM」。クーポンはクレジットカード登録の初回だけ・発行の翌日末まで。数字は{LIVE_FACTS.checkedAt}に公式で確認。</p>
 </aside>

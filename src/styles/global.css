@@ -392,7 +392,7 @@ html.is-modal { overflow: hidden; }
 /* ライブチャットのオファーカード（12-08・components/LiveOffer.astro） */
 .lo { margin: 28px 0; padding: 18px 16px 14px; border: 2px solid #e60033; border-radius: 16px; background: #fff; box-shadow: 0 6px 18px rgb(230 0 51 / 12%); }
 .lo__tag { display: flex; align-items: center; margin: 0 0 6px; color: var(--sub); font-size: 12px; font-weight: 700; }
-.lo__title { margin: 0 0 12px; font-size: 21px; font-weight: 900; line-height: 1.4; }
+.lo__title { margin: 12px 0 0; font-size: 21px; font-weight: 900; line-height: 1.4; }
 .lo__title em { color: #e60033; font-style: normal; }
 .lo__banner img { display: block; width: 100%; height: auto; border-radius: 8px; }
 .lo__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0 10px; padding: 0; list-style: none; }
