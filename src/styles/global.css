@@ -217,7 +217,12 @@ h1, h2, h3 { line-height: 1.4; }
 .work-hero { margin: 8px 0 10px; }
 .work-hero__media { overflow: hidden; border-radius: 6px; background: #000; }
 .work-hero__media img { width: 100%; aspect-ratio: 800 / 538; object-fit: contain; }
-.sample-video__poster { display: block; width: 100%; padding: 0; border: 0; background: #000; cursor: pointer; }
+.sample-video__poster { position: relative; display: block; width: 100%; padding: 0; border: 0; background: #000; cursor: pointer; }
+/* パッケージの真ん中に大きな ▶（12-08・押すとこのページでサンプル再生） */
+.sample-video__btn { position: absolute; top: 50%; left: 50%; width: 84px; height: 84px; border-radius: 50%; background: rgb(230 0 51 / 72%); box-shadow: 0 6px 24px rgb(0 0 0 / 40%); transform: translate(-50%, -50%); transition: transform .15s, background .15s; }
+.sample-video__btn::after { content: ''; position: absolute; top: 50%; left: 54%; border-style: solid; border-width: 18px 0 18px 30px; border-color: transparent transparent transparent #fff; transform: translate(-50%, -50%); }
+.sample-video__poster:hover .sample-video__btn { background: rgb(230 0 51 / 92%); transform: translate(-50%, -50%) scale(1.08); }
+@media (min-width: 760px) { .sample-video__btn { width: 110px; height: 110px; } .sample-video__btn::after { border-width: 24px 0 24px 40px; } }
 .sample-video iframe { display: block; width: 100%; aspect-ratio: 720 / 480; border: 0; }
 .work-hero__actions { display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px; margin: 8px 0; }
 .work-hero__actions > :only-child { grid-column: 1 / -1; }
@@ -350,12 +355,25 @@ html.is-modal { overflow: hidden; }
   .hero-cars__arrow { position: absolute; z-index: 2; top: 42%; display: block; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgb(0 0 0 / 55%); color: #fff; font-size: 28px; line-height: 1; cursor: pointer; }
   .hero-cars__arrow.is-prev { left: 14px; } .hero-cars__arrow.is-next { right: 14px; }
 }
+/* ギャラリー（12-08・サンプル画像を2列で大きく全部） */
+.gallery { margin: 24px 0; }
+.gallery__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 10px; font-size: 22px; }
+.gallery__title small { color: var(--sub); font-size: 12px; font-weight: 400; }
+.gallery__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gallery__grid img { display: block; width: 100%; height: auto; aspect-ratio: 800 / 538; object-fit: cover; border-radius: 4px; background: #eee; }
+@media (min-width: 760px) { .gallery__grid { gap: 14px; } }
+.gallery__more { margin-top: 8px; }
+.gallery__more summary { padding: 10px; border-radius: 8px; background: #f0f0f0; font-size: 14px; font-weight: 700; text-align: center; cursor: pointer; list-style: none; }
+.gallery__more summary::-webkit-details-marker { display: none; }
+.gallery__more[open] summary { display: none; }
+.gallery__play { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 420px; margin: 16px auto 0; padding: 12px; border: 2px solid var(--red); border-radius: 999px; background: #fff; color: var(--red); font-size: 17px; font-weight: 800; cursor: pointer; }
+.gallery__play small { color: var(--sub); font-size: 11px; font-weight: 400; }
 /* ライブチャットのスライド・帯・カード（12-08） */
-.hero-slide__banner { position: relative; align-self: flex-end; }
-.hero-slide__banner img { display: block; width: min(300px, 72vw); height: auto; border-radius: 8px; box-shadow: 0 10px 28px rgb(0 0 0 / 50%); }
-.hero-slide__banner small, .live-cards__head small { margin-left: 6px; padding: 1px 5px; border: 1px solid currentColor; border-radius: 3px; font-size: 10px; font-weight: 700; opacity: .7; }
-.hero-slide__banner small { position: absolute; top: 6px; right: 6px; margin: 0; background: #0008; color: #fff; }
-@media (min-width: 760px) { .hero-slide__banner { align-self: center; } }
+.hero-slide__banner { position: relative; align-self: stretch; }
+.hero-slide__banner img { display: block; width: 100%; max-width: 640px; height: auto; border-radius: 8px; box-shadow: 0 10px 28px rgb(0 0 0 / 50%); }
+.hero-slide__banner small, .lo__tag small { margin-left: 6px; padding: 1px 5px; border: 1px solid currentColor; border-radius: 3px; font-size: 10px; font-weight: 700; opacity: .7; }
+.hero-slide__banner small { display: table; margin: 6px 0 0 auto; color: #fff; }
+@media (min-width: 760px) { .hero-slide__banner { flex: none; align-self: center; width: 52%; } }
 .live-dot { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; padding: 2px 7px; border-radius: 4px; background: #e60033; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .06em; vertical-align: 1px; }
 .live-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: live-blink 1.4s ease-in-out infinite; }
 @keyframes live-blink { 50% { opacity: .25; } }
@@ -364,16 +382,26 @@ html.is-modal { overflow: hidden; }
 .live-band:hover { text-decoration: none; opacity: .92; }
 .live-band__text { flex: 1; line-height: 1.5; }
 .live-band__text b { display: block; font-size: 15px; }
+.live-band__pr { margin-left: 6px; padding: 0 4px; border: 1px solid #fff8; border-radius: 3px; font-size: 10px; opacity: .7; }
 .live-band__go { flex: none; padding: 6px 12px; border-radius: 999px; background: #fff; color: #17141a; font-weight: 800; }
-.live-cards { margin: 28px 0; }
-.live-cards__head { margin: 0 0 8px; color: var(--sub); font-size: 13px; font-weight: 700; }
-.live-card { display: flex; align-items: center; gap: 14px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; text-decoration: none; }
-.live-card:hover { text-decoration: none; border-color: #e60033; }
-.live-card img { flex: none; width: 150px; height: auto; border-radius: 6px; }
-.live-card > span { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.live-card b { font-size: 17px; }
-.live-card small { color: var(--sub); font-size: 12px; line-height: 1.5; }
-.live-card em { margin-top: 4px; color: #e60033; font-size: 14px; font-style: normal; font-weight: 800; }
+/* ライブチャットのオファーカード（12-08・components/LiveOffer.astro） */
+.lo { margin: 28px 0; padding: 18px 16px 14px; border: 2px solid #e60033; border-radius: 16px; background: #fff; box-shadow: 0 6px 18px rgb(230 0 51 / 12%); }
+.lo__tag { display: flex; align-items: center; margin: 0 0 6px; color: var(--sub); font-size: 12px; font-weight: 700; }
+.lo__title { margin: 0 0 12px; font-size: 21px; font-weight: 900; line-height: 1.4; }
+.lo__title em { color: #e60033; font-style: normal; }
+.lo__banner img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.lo__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0 10px; padding: 0; list-style: none; }
+.lo__stats li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 10px; background: #fff0f3; text-align: center; }
+.lo__stats span { color: var(--sub); font-size: 11px; line-height: 1.3; }
+.lo__stats b { color: #e60033; font-size: 24px; font-weight: 900; line-height: 1.1; }
+.lo__stats small { margin-left: 1px; font-size: 12px; }
+.lo__hl { margin: 0 0 12px; padding: 10px 12px; border: 1px dashed #e60033; border-radius: 8px; font-size: 14px; line-height: 1.7; }
+.lo__hl b { color: #e60033; }
+.lo__btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 12px; border-radius: 999px; background: linear-gradient(180deg, #ff2d5a, #d4002c); box-shadow: 0 4px 0 #9a0020; color: #fff; font-size: 17px; font-weight: 900; text-decoration: none; }
+.lo__btn:hover { text-decoration: none; filter: brightness(1.06); }
+.lo__btn span { font-size: 22px; line-height: 1; }
+.lo__note { margin: 10px 0 0; color: var(--sub); font-size: 11px; line-height: 1.6; }
+@media (min-width: 760px) { .lo { padding: 22px 24px 16px; } .lo__title { font-size: 24px; } }
 /* ===== ランキングのタブ・シリーズ ===== */
 .rank-tabs { display: flex; gap: 4px; margin: 0 0 12px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
 .rank-tabs a { flex: none; padding: 10px 16px; border-radius: 8px 8px 0 0; color: var(--sub); font-size: 14px; font-weight: 700; text-decoration: none; }

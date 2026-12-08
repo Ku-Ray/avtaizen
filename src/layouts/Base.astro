@@ -237,7 +237,7 @@ const NAV = [
         if (document.title.indexOf('ページが見つかりません') === 0) gtag('event', 'page_not_found', { page_type: '404', search_term: path });
         var PLACES = [['sample-modal__cta', 'サンプルの中'], ['zero-path__btn', '安く観る道'], ['offer-chip--first', '初めての方'],
           ['sticky-bar', '下の固定バー'], ['work-buy', '作品の下のボタン'], ['work-hero__cta', '作品の主ボタン'], ['work-tile', 'カード'], ['rank-row', 'ランキング'],
-          ['hero-slide--ad', 'カルーセル'], ['live-band', '女優ページの帯'], ['live-card', '作品ページのライブ枠']];
+          ['hero-slide--ad', 'カルーセル'], ['live-band', '女優ページの帯'], ['lo__btn', 'ライブ枠のボタン'], ['lo__banner', 'ライブ枠のバナー']];
         function place(a) {
           for (var i = 0; i < PLACES.length; i++) if (a.closest('.' + PLACES[i][0]) || a.classList.contains(PLACES[i][0])) return PLACES[i][1];
           return 'その他';

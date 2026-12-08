@@ -9,7 +9,7 @@ import WorkFacts from '../../components/WorkFacts.astro';
 import ZeroPath from '../../components/ZeroPath.astro';
 import { actresses, castText, hasLabelPage, hasSeriesPage, isUpcoming, jpDate, labels, makers, offOf, priceText, saleEndIso, saleOver, seriesMap, weekday, works, yen, type Work } from '../../lib/data';
 import { atRecordMin, mdLabel, priceStats } from '../../lib/prices';
-import { FANZA_LIVE } from '../../lib/live';
+import LiveOffer from '../../components/LiveOffer.astro';
 
 export function getStaticPaths() {
   return works.map((work) => ({ params: { slug: work.slug }, props: { work } }));
@@ -79,6 +79,7 @@ const faqs = [
           <div class="sample-video" data-src={work.movie} data-title={`${work.code} のサンプル動画`}>
             <button type="button" class="sample-video__poster" data-sample-play aria-label="サンプル動画を再生">
               <img src={work.image} alt={`${work.code} ${work.title}`} width="800" height="538" fetchpriority="high" />
+              <span class="sample-video__btn" aria-hidden="true"></span>
             </button>
           </div>
         ) : (
@@ -108,12 +109,27 @@ const faqs = [
     </div>
 
     {work.samples.length > 0 && (
-      <div class="sample-strip" aria-label="サンプル画像">
-        {work.samples.slice(0, 10).map((src, index) => (
-          <a href={src} target="_blank" rel="noopener"><img src={src} alt={`${work.code} サンプル画像${index + 1}`} width="800" height="538" loading="lazy" decoding="async" /></a>
-        ))}
-      </div>
+      <section class="gallery" aria-label="サンプル画像">
+        <h2 class="gallery__title">{work.code}ギャラリー<small>サンプル画像{work.samples.length}枚・FANZA公式</small></h2>
+        <div class="gallery__grid">
+          {work.samples.slice(0, 10).map((src, index) => (
+            <a href={src} target="_blank" rel="noopener"><img src={src} alt={`${work.code} サンプル画像${index + 1}`} width="800" height="538" loading="lazy" decoding="async" /></a>
+          ))}
+        </div>
+        {work.samples.length > 10 && (
+          <details class="gallery__more">
+            <summary>残りの{work.samples.length - 10}枚を見る ▼</summary>
+            <div class="gallery__grid">
+              {work.samples.slice(10).map((src, index) => (
+                <a href={src} target="_blank" rel="noopener"><img src={src} alt={`${work.code} サンプル画像${index + 11}`} width="800" height="538" loading="lazy" decoding="async" /></a>
+              ))}
+            </div>
+          </details>
+        )}
+        {work.movie && <button type="button" class="gallery__play" data-sample-play>▶ 動画で見てみる<small>FANZA公式のサンプル動画・無料</small></button>}
+      </section>
     )}
+    <LiveOffer price={upcoming ? undefined : price || undefined} />
 
     <p class="answer-box">
       <strong>{work.code}の出演</strong>：{hasCast ? work.actresses.map((actress, i) => (<>{i > 0 && '、'}<a href={`/actress/${actress.id}`}>{actress.name}</a></>)) : '記載なし'}
@@ -145,13 +161,6 @@ const faqs = [
       </table>
     </div>
 
-    <aside class="live-cards" aria-label="PR">
-      <p class="live-cards__head">今すぐ生で見たいなら<small>PR</small></p>
-      <a class="live-card" href={FANZA_LIVE.url} target="_blank" rel="sponsored nofollow noopener">
-        <img src={FANZA_LIVE.banner.src} alt="" width="150" height="125" loading="lazy" decoding="async" />
-        <span><span class="live-dot">LIVE</span><b>AV女優のエロ配信</b><small>FANZAライブチャット。待機中の部屋は登録なしでのぞけます</small><em>配信中のAV女優を見る ›</em></span>
-      </a>
-    </aside>
 
     {byActress.map(({ actress, total, list }, index) => (
       <section id={index === 0 ? 'same-actress' : undefined}>
