@@ -1,0 +1,35 @@
+---
+// 「特定済」の女優名の削除・訂正の依頼（送り先は public/request.php。保存は公開フォルダの外）
+import Base from '../layouts/Base.astro';
+---
+<Base title="女優名の削除・訂正のご依頼" description="AV大全に載っている「特定済」の女優名の削除・訂正のご依頼はこちらから。名前の削除は次の更新（毎朝）で外します。" crumbs={[{ name: 'このサイトについて', path: '/about' }, { name: '削除・訂正のご依頼' }]}>
+  <div class="prose">
+    <h1 class="page-title">女優名の削除・訂正のご依頼</h1>
+    <p>「特定済」の女優名は、FANZAの作品情報に出演者の記載が無い作品について、ファンの投稿サイトで公開されている名前を載せたものです（<a href="/about#identify">くわしく</a>）。名前の間違いや、掲載の削除をご希望の場合は、下のフォームからお送りください。</p>
+    <p><strong>「名前の削除」は、品番が合っていれば次の更新（毎朝）で外します。</strong>確認のご連絡は要りません。</p>
+    <form class="contact-form" method="post" action="/request.php">
+      <label>品番、または作品ページのURL（必須）
+        <input type="text" name="code" id="contact-code" required maxlength="200" placeholder="例：PRIN-069" />
+      </label>
+      <fieldset>
+        <legend>ご依頼の種類（必須）</legend>
+        <label><input type="radio" name="kind" value="remove" checked /> 名前の削除</label>
+        <label><input type="radio" name="kind" value="fix" /> 名前の訂正</label>
+        <label><input type="radio" name="kind" value="other" /> そのほか</label>
+      </fieldset>
+      <label>内容（任意）
+        <textarea name="body" rows="5" maxlength="4000" placeholder="訂正の場合は正しい名前など"></textarea>
+      </label>
+      <label>返信先のメールアドレス（任意）
+        <input type="email" name="reply" maxlength="200" />
+      </label>
+      <div class="contact-form__trap" aria-hidden="true"><label>website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label></div>
+      <button type="submit" class="actress-box__btn">送る</button>
+    </form>
+  </div>
+  <script is:inline>
+    // 作品ページの「削除のご依頼」から来たときは品番を入れておく（/contact?code=PRIN-069）
+    const code = new URLSearchParams(location.search).get('code');
+    if (code) document.getElementById('contact-code').value = code.slice(0, 200);
+  </script>
+</Base>

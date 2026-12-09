@@ -98,7 +98,7 @@ const faqs = [
       <span class="answer-box__a">{hasCast ? castList.map((actress, i) => (<>{i > 0 && '、'}<a href={`/actress/${actress.id}`}>{actress.name}</a></>)) : '記載なし'}</span>
       {fan && <span class="answer-box__tag">特定済</span>}
       <small>{fan
-        ? <>FANZAに記載なし・ファンの投稿サイト（{work.fanSource}）の情報・<a href="/about#identify">特定済とは／間違い・削除のご依頼</a></>
+        ? <>FANZAに記載なし・ファンの投稿サイト（{work.fanSource}）の情報・<a href="/about#identify">特定済とは</a>／<a href={`/contact?code=${work.code}`} rel="nofollow">間違い・削除のご依頼</a></>
         : <>FANZAの作品情報より・{asOf}時点</>}{upcoming && <>・配信開始 {jpDate(work.date)}（予定）</>}{byActress.length > 0 && <> → <a href="#same-actress">{castList[0].name}のほかの作品</a></>}</small>
     </p>
     <div class="work-hero">

@@ -64,6 +64,8 @@ jobs:
         run: |
           if node scripts/identify_busy.mjs; then EX="--exclude identify.json"; else EX=""; fi
           rsync -az --delete $EX -e "ssh -i ~/.ssh/id_deploy" data/ "$REMOTE:avtaizen-data/"
+      - name: フォームの「名前の削除」の依頼を取得（無ければ空・ログに中身を出さない）
+        run: rsync -az -e "ssh -i ~/.ssh/id_deploy" "$REMOTE:avtaizen-contact/remove.txt" data/identify_remove.txt || touch data/identify_remove.txt
       - run: npm run build
       - name: 公開
         run: rsync -azc --delete --exclude cgi-bin --exclude .well-known -e "ssh -i ~/.ssh/id_deploy" dist/ "$REMOTE:$DOCROOT/"

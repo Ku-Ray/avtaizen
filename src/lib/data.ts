@@ -53,7 +53,9 @@ const fanOf = (cid: string): { cast: Ref[]; source: string } => {
 export interface ActressProfile { name: string; ruby?: string; bust?: string; cup?: string; waist?: string; hip?: string; height?: string; birthday?: string; blood?: string; hobby?: string; pref?: string; image?: string }
 // 女優のプロフィール（DMM 女優検索 API・scripts/actresses.mjs）
 export const actressProfiles: Record<string, ActressProfile> = read(SAMPLE ? 'scripts/sample/actresses.json' : 'data/actresses.json', { actresses: {} }).actresses ?? {};
-const identifyBlock = new Set<string>(read('src/identify_block.json', [])); // 削除依頼のあった作品
+const identifyBlock = new Set<string>(read('src/identify_block.json', [])); // 削除依頼のあった作品（content_id）
+// フォーム（/contact → public/request.php）の「名前の削除」：サーバーの remove.txt を daily が data/ に持ってくる（品番の小文字）
+const identifyRemoved = new Set<string>(existsSync('data/identify_remove.txt') ? readFileSync('data/identify_remove.txt', 'utf8').split('\n').map((line) => line.trim().toLowerCase()).filter(Boolean) : []);
 
 // API のリンクは API 用 ID（末尾 -990〜-999）で返るので、サイト用 ID に付け替える
 const toSiteId = (url = '') => url.replace(/(af_id|affi_id)=[^&/]+-99\d/, `$1=${SITE.affiliateId}`);
@@ -75,7 +77,8 @@ export const works: Work[] = (raw.works as Work[])
     series: named(work.series),
     movie: work.movie ? toSiteId(work.movie) : undefined,
     ...(() => {
-      const fan = work.actresses.length === 0 && !identifyBlock.has(work.cid) ? fanOf(work.cid) : { cast: [], source: '' };
+      const removed = identifyBlock.has(work.cid) || identifyRemoved.has(codeOf(work.cid).toLowerCase()) || identifyRemoved.has((slugs[work.cid] ?? '').toLowerCase());
+      const fan = work.actresses.length === 0 && !removed ? fanOf(work.cid) : { cast: [], source: '' };
       return { fanCast: fan.cast, fanSource: fan.source };
     })(),
   }))
