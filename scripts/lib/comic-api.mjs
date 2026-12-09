@@ -5,7 +5,9 @@ import { SCHOOL_THEME } from './minor.mjs';
 const ENDPOINT = 'https://api.dmm.com/affiliate/v3/ItemList';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const jstDate = (ms = Date.now()) => new Date(ms + 9 * 3_600_000).toISOString().slice(0, 10);
-export const COMIC_NG = [...SCHOOL_THEME, '妹', 'つるぺた', 'ちっぱい', 'メスガキ', '小柄', 'ミニマム', '園児', '小学', '子ども', '子供', 'お兄ちゃん', 'おにいちゃん', 'お兄さま', 'お兄様'];
+export const COMIC_NG = [...SCHOOL_THEME, '妹', 'つるぺた', 'ちっぱい', 'メスガキ', '小柄', 'ミニマム', '園児', '小学', '子ども', '子供', 'お兄ちゃん', 'おにいちゃん', 'お兄さま', 'お兄様',
+  // 12-10 同人の広告掲載作品で漏れた部活・学校の設定
+  '陸上部', '運動部', '水泳部', '女子部', 'マネージャー', '転校', '同級生', '修学旅行', 'ランドセル', '授業', '教師', '先生'];
 
 export async function comicResult(params) {
   const query = new URLSearchParams({ api_id: process.env.DMM_API_ID, affiliate_id: process.env.DMM_AFFILIATE_ID, site: 'FANZA', service: 'ebook', floor: 'comic', hits: '100', output: 'json', ...params });

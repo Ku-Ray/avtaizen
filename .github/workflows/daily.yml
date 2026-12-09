@@ -74,6 +74,13 @@ jobs:
         env:
           DMM_API_ID: ${{ secrets.DMM_API_ID }}
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
+      - name: 同人の漫画（広告掲載作品・売れ筋・新作・約10リクエスト・失敗しても止めない）
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node scripts/doujin.mjs
+        env:
+          DMM_API_ID: ${{ secrets.DMM_API_ID }}
+          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
       - name: Search Console の数字を保存（ログには出さない・失敗しても公開は続ける）
         continue-on-error: true
         run: |
