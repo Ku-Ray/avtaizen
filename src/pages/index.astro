@@ -3,8 +3,9 @@
 import Base from '../layouts/Base.astro';
 import TileGrid from '../components/TileGrid.astro';
 import HeroCarousel, { type Slide } from '../components/HeroCarousel.astro';
-import { actresses, cardImage, byDate, byRank, genres, isFanCast, isUpcoming, isVR, jpDate, makers, offOf, saleOver, today, weekday, works, type Work } from '../lib/data';
+import { actresses, byAmateurRank, cardImage, byDate, byRank, isAmateur, genres, isFanCast, isUpcoming, isVR, jpDate, makers, offOf, saleOver, today, weekday, works, type Work } from '../lib/data';
 import { priceDrop } from '../lib/prices';
+import { comicGenres } from '../lib/comic';
 import { SCHOOL_THEME } from '../../scripts/lib/minor.mjs';
 import { SITE } from '../site';
 import { LIVE_BANNERS, LIVE_FACTS } from '../lib/live';
@@ -17,6 +18,8 @@ const popular = released.filter((work) => work.rank !== undefined && work.date >
 const hotActresses = [...actresses.values()].filter((g) => g.works.some((w) => w.date >= new Date(Date.parse(today) - 60 * 86_400_000).toISOString().slice(0, 10))).sort((a, b) => Math.min(...a.works.map((w) => w.rank ?? 1e9)) - Math.min(...b.works.map((w) => w.rank ?? 1e9))).slice(0, 40);
 // 女優名がわかった素人作品（特定済）：直近30日の人気順。/identified と女優ページの素人名義へ中のリンクを集める（12-09 SEO レビュー③）
 const fanRecent = released.filter((work) => isFanCast(work) && work.date >= new Date(Date.parse(today) - 30 * 86_400_000).toISOString().slice(0, 10)).sort(byRank).slice(0, 12);
+// 素人（videoc）の人気作（12-09 部門会議①）
+const amateurTop = released.filter(isAmateur).sort(byAmateurRank).slice(0, 12);
 const onSale = released.filter((work) => offOf(work) > 0).sort((a, b) => offOf(b) - offOf(a) || b.reviewCount - a.reviewCount).slice(0, 10);
 const topGenres = [...genres.values()].sort((a, b) => b.works.length - a.works.length).slice(0, 30);
 // 発売日の入口：直近7日の発売日と、これからの発売日（14日分）。新作・発売前の作品ページへの道を増やす
@@ -84,6 +87,17 @@ const slides = ([
       <p class="section__more"><a href="/sale">セール中の作品をすべて見る ›</a> ／ <a href="/cheap">300円以下の作品 ›</a></p>
     </section>
   )}
+  {amateurTop.length > 0 && (
+    <section class="section">
+      <h2>人気の素人作品</h2>
+      <TileGrid works={amateurTop} eager={0} />
+      <p class="section__more"><a href="/amateur">素人の作品をもっと見る ›</a></p>
+    </section>
+  )}
+  <section class="section">
+    <h2>漫画・写真集</h2>
+    <div class="chips"><a href="/comic">エロ漫画（ジャンル別）</a>{comicGenres.slice(0, 8).map((genre) => <a href={`/comic/genre/${genre.slug}`}>{genre.word}のエロ漫画</a>)}<a href="/photo/actress">AV女優の写真集</a></div>
+  </section>
   {fanRecent.length > 0 && (
     <section class="section">
       <h2>女優名がわかった素人作品（特定済）</h2>

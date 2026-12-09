@@ -1,0 +1,30 @@
+---
+// 写真集のあるAV女優の一覧（12-09 Ray の追記①「AV女優 写真集」）。新しいページは作らず、女優ページの写真集の欄へ
+// 並び：発売予定の写真集 → 新しく出た写真集 → 写真集のある女優（冊数の多い順）
+import Base from '../../layouts/Base.astro';
+import BookGrid from '../../components/BookGrid.astro';
+import { actresses } from '../../lib/data';
+import { isPhotoUpcoming, photos, photosByActress } from '../../lib/photos';
+
+const upcoming = photos.filter(isPhotoUpcoming).reverse();
+const recent = photos.filter((photo) => !isPhotoUpcoming(photo)).slice(0, 48);
+const rows = [...photosByActress.entries()].map(([id, list]) => ({ group: actresses.get(id)!, list })).sort((a, b) => b.list.length - a.list.length || b.list[0].date.localeCompare(a.list[0].date));
+---
+<Base title={`AV女優の写真集一覧（${rows.length.toLocaleString()}人・${photos.length.toLocaleString()}冊）新刊・発売予定`} description={`FANZAブックスで写真集の出ているAV女優${rows.length.toLocaleString()}人と写真集${photos.length.toLocaleString()}冊。発売予定・新刊・女優ごとの写真集。毎日更新。`} crumbs={[{ name: '女優', path: '/actress' }, { name: '写真集のあるAV女優' }]}>
+  <h1 class="page-title">AV女優の写真集</h1>
+  <p class="page-lead">{rows.length.toLocaleString()}人・{photos.length.toLocaleString()}冊（FANZAブックス）</p>
+  {upcoming.length > 0 && (
+    <section class="section">
+      <h2>発売予定の写真集（{upcoming.length}冊）</h2>
+      <BookGrid books={upcoming} eager={6} />
+    </section>
+  )}
+  <section class="section">
+    <h2>新しく出た写真集</h2>
+    <BookGrid books={recent} eager={upcoming.length ? 0 : 6} />
+  </section>
+  <section class="section">
+    <h2>写真集のあるAV女優</h2>
+    <ul class="names">{rows.map(({ group, list }) => <li><a href={`/actress/${group.id}#photos`}>{group.name}</a><small>{list.length}冊</small></li>)}</ul>
+  </section>
+</Base>

@@ -13,7 +13,7 @@ concurrency: daily
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       REMOTE: ${{ secrets.DEPLOY_REMOTE }}
       DOCROOT: public_html/avtaizen.com
@@ -50,6 +50,20 @@ jobs:
         continue-on-error: true
         timeout-minutes: 20
         run: node scripts/actresses.mjs
+        env:
+          DMM_API_ID: ${{ secrets.DMM_API_ID }}
+          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
+      - name: 女優の写真集（FANZA ブックス・毎日は直近60日、7日おきに全部・失敗しても止めない）
+        continue-on-error: true
+        timeout-minutes: 50
+        run: node scripts/photos.mjs
+        env:
+          DMM_API_ID: ${{ secrets.DMM_API_ID }}
+          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
+      - name: 漫画のジャンル一覧（FANZA ブックス・約60〜180リクエスト・失敗しても止めない）
+        continue-on-error: true
+        timeout-minutes: 15
+        run: node scripts/comic.mjs
         env:
           DMM_API_ID: ${{ secrets.DMM_API_ID }}
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}

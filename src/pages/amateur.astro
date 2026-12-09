@@ -1,0 +1,37 @@
+---
+// 素人（FANZA の素人フロア videoc）の入口（12-09 部門会議①）。品番で探す人の答え＝誰が出てる？（特定済）を先に
+// 人気順60本・特定済（女優名がわかった作品）・発売日ごと（直近7日）。全部は発売日のページから
+import Base from '../layouts/Base.astro';
+import TileGrid from '../components/TileGrid.astro';
+import { byAmateurRank, byDate, isAmateur, isFanCast, jpDate, today, weekday, works } from '../lib/data';
+
+const amateur = works.filter((work) => isAmateur(work) && work.date <= today);
+const popular = [...amateur].sort(byAmateurRank).slice(0, 60);
+const identified = amateur.filter(isFanCast).slice(0, 60);
+const days = [...byDate.keys()].filter((date) => date <= today).sort().reverse().slice(0, 7);
+---
+<Base title={`素人AV新作一覧（${amateur.length.toLocaleString()}本）・品番と出演女優（特定済）`} description={`FANZAの素人作品${amateur.length.toLocaleString()}本を品番で掲載。人気順・新作・女優名がわかった作品（特定済）。無料サンプル動画つき。毎日更新。`} crumbs={[{ name: '素人' }]}>
+  <h1 class="page-title">素人の作品</h1>
+  <p class="page-lead">{amateur.length.toLocaleString()}本・FANZAの素人作品（直近180日）</p>
+  <section class="section">
+    <h2>人気の素人作品</h2>
+    <TileGrid works={popular} ranked eager={6} />
+  </section>
+  {identified.length > 0 && (
+    <section class="section">
+      <h2>女優名がわかった素人作品（特定済）</h2>
+      <TileGrid works={identified} eager={0} />
+      <p class="section__more"><a href="/identified">特定済の作品をすべて見る ›</a></p>
+    </section>
+  )}
+  {days.map((date) => {
+    const list = (byDate.get(date) ?? []).filter(isAmateur).sort(byAmateurRank);
+    return list.length > 0 && (
+      <section class="section">
+        <h2>{jpDate(date)}（{weekday(date)}）発売の素人作品 {list.length}本</h2>
+        <TileGrid works={list.slice(0, 24)} eager={0} />
+        {list.length > 24 && <p class="section__more"><a href={`/date/${date}`}>この日の作品をすべて見る ›</a></p>}
+      </section>
+    );
+  })}
+</Base>

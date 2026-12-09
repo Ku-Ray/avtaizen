@@ -1,6 +1,6 @@
 // ビルド結果の検査（全ページ）。1件でも外れたら止める
 //  ・フッター：PR表記・18歳未満のお断り・FANZA Webサービスのクレジット
-//  ・画像は DMM の画像サーバー（pics.dmm.co.jp・カードの 400px は awsimgsrc.dmm.co.jp/pics_dig/・公式のアフィリエイト用バナー pics.dmm.com/af/）と自前のロゴ /logo.png だけ
+//  ・画像は DMM の画像サーバー（pics.dmm.co.jp・カードの 400px は awsimgsrc.dmm.co.jp/pics_dig/・公式のアフィリエイト用バナー pics.dmm.com/af/・写真集の表紙 ebook-assets.dmm.co.jp/digital/e-book/＝API の画像 URL のまま 12-09）と自前のロゴ /logo.png だけ
 //  ・外へのリンクは FANZA の広告リンク（al.fanza.co.jp・サイト用 ID）と DMM の画像・クレジットだけ
 //    （12-08：他社の広告は置いてよい＝DMM FAQ 44020。ただし API の情報を他社の広告に使わない＝第9条1項(5)。DXLIVE を足すときはここに広告のドメインと、その枠に API の情報が無いかの検査を足す）
 //  ・DMM の売り場への直リンク0本（成果がつかない）・広告リンクの rel
@@ -21,7 +21,7 @@ for (const file of htmlFiles(DIST)) {
   if (!html.includes('18歳未満のかたはご利用いただけません')) errors.push('18歳未満のお断りの一文がない');
   if (!html.includes('Powered by FANZA Webサービス')) errors.push('FANZA Webサービスのクレジットがない');
   for (const [, src] of html.matchAll(/<img[^>]+src="([^"]+)"/g)) {
-    if (!src.startsWith('https://pics.dmm.co.jp/') && !src.startsWith('https://awsimgsrc.dmm.co.jp/pics_dig/') && !src.startsWith('https://pics.dmm.com/af/') && src !== '/logo.png') errors.push(`許可外の画像：${src.slice(0, 80)}`);
+    if (!src.startsWith('https://pics.dmm.co.jp/') && !src.startsWith('https://awsimgsrc.dmm.co.jp/pics_dig/') && !src.startsWith('https://pics.dmm.com/af/') && !src.startsWith('https://ebook-assets.dmm.co.jp/digital/e-book/') && src !== '/logo.png') errors.push(`許可外の画像：${src.slice(0, 80)}`);
   }
   for (const [tag, href] of html.matchAll(/<a\b[^>]*?\bhref="(https?:\/\/[^"]+)"[^>]*>/g)) {
     let url;

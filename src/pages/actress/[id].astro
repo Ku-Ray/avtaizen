@@ -5,7 +5,9 @@ import TileGrid from '../../components/TileGrid.astro';
 import ActressStats from '../../components/ActressStats.astro';
 import ActressBox from '../../components/ActressBox.astro';
 import { LIVE_BANNERS, LIVE_FACTS } from '../../lib/live';
+import BookGrid from '../../components/BookGrid.astro';
 import { actressProfiles, actresses, byRank, isFanCast, isUpcoming, jpDate, type Group } from '../../lib/data';
+import { isPhotoUpcoming, photosByActress } from '../../lib/photos';
 
 export function getStaticPaths() {
   return [...actresses.values()].map((group) => ({ params: { id: group.id }, props: { group } }));
@@ -18,10 +20,13 @@ const latest = released[0];
 const next = upcoming[0];
 // 素人名義など、FANZA に名前の無い出演作（特定済）。FANZA の女優一覧には出ない＝このページだけの中身（12-09 SEO レビュー②）
 const fanWorks = group.works.filter((work) => isFanCast(work));
+// FANZA の写真集（12-09 Ray の追記①：「女優名 写真集」は書店と小さい一覧サイトだけ＝女優ページに足す）
+const photoList = photosByActress.get(group.id) ?? [];
+const nextPhoto = photoList.filter(isPhotoUpcoming).at(-1);
 const fanSources = [...new Set(fanWorks.map((work) => work.fanSource))].join('・');
 // title は実 SERP の上位の型（名前（よみ）の作品一覧（全N本））に合わせる（12-06 Yahoo! で確認）。素人名義がある人は av-wiki の上位の型「素人名義含む」も（12-09）
-const title = `${group.name}${group.ruby ? `（${group.ruby}）` : ''}の作品一覧（${fanWorks.length ? '素人名義含む・' : ''}${group.works.length}本）新作・発売予定・人気作`;
-const description = `${group.name}${group.ruby ? `（${group.ruby}）` : ''}のFANZAの出演作品${group.works.length}本を新しい順に掲載${fanWorks.length ? `（素人名義など特定済${fanWorks.length}本を含む）` : ''}。${latest ? `最新作は${jpDate(latest.date)}発売の${latest.code}。` : ''}${next ? `次の新作は${jpDate(next.date)}発売予定の${next.code}。` : ''}品番・無料サンプル動画つき。`;
+const title = `${group.name}${group.ruby ? `（${group.ruby}）` : ''}の作品一覧（${fanWorks.length ? '素人名義含む・' : ''}${group.works.length}本）新作・発売予定・${photoList.length ? '写真集' : '人気作'}`;
+const description = `${group.name}${group.ruby ? `（${group.ruby}）` : ''}のFANZAの出演作品${group.works.length}本を新しい順に掲載${fanWorks.length ? `（素人名義など特定済${fanWorks.length}本を含む）` : ''}。${latest ? `最新作は${jpDate(latest.date)}発売の${latest.code}。` : ''}${next ? `次の新作は${jpDate(next.date)}発売予定の${next.code}。` : ''}${photoList.length ? `写真集${photoList.length}冊も。` : ''}品番・無料サンプル動画つき。`;
 const profile = actressProfiles[group.id];
 const personLd = JSON.stringify({
   '@context': 'https://schema.org',
@@ -42,6 +47,7 @@ const personLd = JSON.stringify({
         <span class="answer-box__a"><a href={`/works/${latest.slug}`}>{latest.code}</a></span>
         <small>{jpDate(latest.date)}発売・{latest.title.length > 40 ? `${latest.title.slice(0, 40)}…` : latest.title}</small></>}
       {next && <small>次の新作：<a href={`/works/${next.slug}`}>{next.code}</a>（{jpDate(next.date)}発売予定）{upcoming.length > 1 && <>ほか発売予定{upcoming.length - 1}本</>}</small>}
+      {photoList.length > 0 && <small>写真集：<a href="#photos">{photoList.length}冊</a>{nextPhoto ? <>（次は{jpDate(nextPhoto.date)}発売予定）</> : <>（最新は{jpDate(photoList[0].date)}発売）</>}</small>}
       {fanWorks.length > 0 && <small>素人名義など、FANZAに名前の無い出演作（特定済）：<a href="#fan-works">{fanWorks.length}本</a></small>}
     </p>
   )}
@@ -57,6 +63,13 @@ const personLd = JSON.stringify({
     <section class="section">
       <h2>人気の作品</h2>
       <TileGrid works={popular} ranked eager={upcoming.length ? 0 : 6} />
+    </section>
+  )}
+  {photoList.length > 0 && (
+    <section class="section" id="photos">
+      <h2>{group.name}の写真集（{photoList.length}冊）</h2>
+      <p class="section-note">FANZAブックスの写真集（新しい順）。<a href="/photo/actress">写真集のあるAV女優の一覧</a></p>
+      <BookGrid books={photoList.slice(0, 24)} />
     </section>
   )}
   {fanWorks.length > 0 && (

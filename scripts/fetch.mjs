@@ -14,6 +14,9 @@ const ENDPOINT = 'https://api.dmm.com/affiliate/v3/ItemList';
 const HITS = 100;
 const MAX_OFFSET = 50000; // API の offset の上限
 const DAYS = Number(process.env.CATALOG_DAYS ?? 365); // カタログに入れる過去の日数（inode の予算で決める。README）
+// 素人（videoc）：品番の検索が「誰が出てる？」で今の作品ページと同じ形（12-09 部門会議）。inode を見て直近180日から
+const AMATEUR = 'videoc';
+const AMATEUR_DAYS = Number(process.env.AMATEUR_DAYS ?? 180);
 const STORE = 'data/works.json';
 const SLUGS = 'data/slugs.json';
 const SUBSCRIPTION = 'data/subscription.json'; // 見放題ch デラックス（monthly/premium）に入っている作品の content_id
@@ -32,7 +35,7 @@ const minutes = (volume) => {
 const ref = (list) => (list?.[0] ? { id: String(list[0].id), name: list[0].name } : undefined);
 const refs = (list) => (list ?? []).map((entry) => ({ id: String(entry.id), name: entry.name, ...(entry.ruby ? { ruby: entry.ruby } : {}) }));
 
-export function normalize(item, now = new Date(), subscription = new Set()) {
+export function normalize(item, now = new Date(), subscription = new Set(), floor = 'videoa') {
   const info = item.iteminfo ?? {};
   const sample = item.sampleMovieURL ?? {};
   const campaign = (item.campaign ?? []).find((row) => new Date(row.date_begin) <= now && now <= new Date(row.date_end));
@@ -61,6 +64,7 @@ export function normalize(item, now = new Date(), subscription = new Set()) {
     samples: item.sampleImageURL?.sample_l?.image ?? item.sampleImageURL?.sample_s?.image ?? [],
     movie: sample.size_720_480 ?? sample.size_644_414 ?? sample.size_560_360 ?? sample.size_476_306,
     fetched: jstDate(now.getTime()),
+    ...(floor !== 'videoa' ? { floor } : {}),
   };
 }
 
@@ -121,6 +125,7 @@ async function main() {
   const now = new Date();
   const today = jstDate();
   const since = jstDate(Date.now() - DAYS * 86_400_000);
+  const sinceAmateur = jstDate(Date.now() - AMATEUR_DAYS * 86_400_000);
   // 見放題の一覧（7日おき。取れなかったら前の一覧のまま）
   const sub = load(SUBSCRIPTION, { fetched: '', cids: [] });
   if (mode !== 'quick' && (!sub.fetched || Date.parse(today) - Date.parse(sub.fetched) >= SUBSCRIPTION_DAYS * 86_400_000)) {
@@ -138,12 +143,13 @@ async function main() {
   const subscription = new Set(sub.cids);
   let fetched = 0;
   const fetchedCids = new Set();
-  const put = (item, extra = {}) => {
+  const put = (item, extra = {}, floor = 'videoa') => {
     if (!item.imageURL?.large && !item.imageURL?.small) return;
-    const work = normalize(item, now, subscription);
+    const work = normalize(item, now, subscription, floor);
     fetchedCids.add(work.cid);
     const old = byCid.get(work.cid);
-    byCid.set(work.cid, { ...work, rank: old?.rank, ...extra });
+    // 人気の順位：動画（videoa）は rank、素人は amateurRank（並びが別なので混ぜない）
+    byCid.set(work.cid, { ...work, ...(floor === 'videoa' ? { rank: old?.rank } : { amateurRank: old?.amateurRank }), ...extra });
     fetched += 1;
   };
 
@@ -152,7 +158,7 @@ async function main() {
     const { items, total } = await fetchRange({ sort: 'rank', from: since });
     items.forEach((item, index) => put(item, { rank: index + 1 }));
     const ranked = new Set(items.map((item) => item.content_id));
-    for (const work of byCid.values()) if (!ranked.has(work.cid)) work.rank = undefined;
+    for (const work of byCid.values()) if (!ranked.has(work.cid) && !work.floor) work.rank = undefined;
     store.rankedAt = today;
     console.log(`人気順：${items.length}件（API の総数 ${total}）`);
     // 人気順で総数に届かなかったとき（取得中に並びが動いた）だけ、月ごとに新しい順でも取って漏れを埋める
@@ -166,10 +172,18 @@ async function main() {
     }
     const { items: upcoming } = await fetchRange({ sort: 'date', from: jstDate(Date.now() + 86_400_000) });
     upcoming.forEach((item) => put(item));
+    // 素人：直近 AMATEUR_DAYS 日＋発売前を人気順で全部（数千件なので月ごとに分けなくてよい）
+    const amateur = await fetchRange({ sort: 'rank', from: sinceAmateur, floor: AMATEUR });
+    amateur.items.forEach((item, index) => put(item, { amateurRank: index + 1 }, AMATEUR));
+    const rankedAmateur = new Set(amateur.items.map((item) => item.content_id));
+    for (const work of byCid.values()) if (work.floor === AMATEUR && !rankedAmateur.has(work.cid)) work.amateurRank = undefined;
+    if (rankedAmateur.size < amateur.total) (await fetchRange({ sort: 'date', from: sinceAmateur, floor: AMATEUR })).items.forEach((item) => put(item, {}, AMATEUR));
+    console.log(`素人：${amateur.items.length}件（API の総数 ${amateur.total}）`);
   } else {
     // 毎日：直近45日と発売前
     const { items } = await fetchRange({ sort: 'date', from: jstDate(Date.now() - 45 * 86_400_000) });
     items.forEach((item) => put(item));
+    (await fetchRange({ sort: 'date', from: jstDate(Date.now() - 45 * 86_400_000), floor: AMATEUR })).items.forEach((item) => put(item, {}, AMATEUR));
     // 古い月を1日1つずつ取り直す（価格・セール・新しく増えた作品。12か月を約12日で一周）
     const index = Math.floor(Date.now() / 86_400_000) % 12;
     const d = new Date(`${today}T00:00:00Z`);
@@ -184,7 +198,7 @@ async function main() {
   }
 
   // カタログの期間より古くなった作品は外す（ページは消える。URL は slugs.json に残すので戻ってきても同じ）
-  const works = [...byCid.values()].filter((work) => work.date && work.date >= since);
+  const works = [...byCid.values()].filter((work) => work.date && work.date >= (work.floor === AMATEUR ? sinceAmateur : since));
   if (works.length < store.works.length * 0.9) throw new Error(`件数が1割以上減った（${store.works.length}→${works.length}）。保存せずに止めます`);
   // URL（品番）は一度決めたら変えない
   const taken = new Set(Object.values(slugs));

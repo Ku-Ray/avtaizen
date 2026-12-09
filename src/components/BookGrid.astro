@@ -1,0 +1,29 @@
+---
+// 本のカード（写真集・漫画）：表紙・発売日・題・作者・評価・ページ数と価格・試し読み・FANZA のボタン。画像は API の URL のまま（加工しない）
+import { jpDate, today } from '../lib/data';
+export interface Book { cid: string; title: string; url: string; date: string; pages?: number; price?: number; image: string; tachiyomi?: string; authors?: { name: string }[]; reviewAverage?: number; reviewCount?: number }
+const { books, eager = 0, ranked = false } = Astro.props as { books: Book[]; eager?: number; ranked?: boolean };
+---
+<div class="work-grid">
+  {books.map((book, index) => {
+    const upcoming = book.date > today;
+    return (
+      <article class="work-tile">
+        <a class="work-tile__media" href={book.url} target="_blank" rel="sponsored nofollow noopener">
+          <img src={book.image} alt={book.title} width="400" height="600" loading={index < eager ? 'eager' : 'lazy'} decoding="async" />
+        </a>
+        <div class="work-tile__body">
+          {ranked && <div class="deal"><span class="deal__rank">{index + 1}位</span></div>}
+          <p class="work-tile__code">{jpDate(book.date)}{upcoming ? '発売予定' : '発売'}</p>
+          <h3 class="work-tile__title">{book.title}</h3>
+          {book.authors && book.authors.length > 0 && <p class="work-tile__cast">{book.authors.slice(0, 2).map((a) => a.name).join('・')}</p>}
+          <p class="work-tile__label">{[book.reviewAverage && book.reviewCount ? `★${book.reviewAverage.toFixed(2)}（${book.reviewCount}件）` : '', book.pages && `${book.pages}ページ`, book.price && `${book.price.toLocaleString('ja-JP')}円`].filter(Boolean).join('・')}</p>
+          <div class="work-tile__actions">
+            {book.tachiyomi && !upcoming && <a class="work-tile__sub" href={book.tachiyomi} target="_blank" rel="sponsored nofollow noopener">試し読み（無料）</a>}
+            <a class="work-tile__cta" href={book.url} target="_blank" rel="sponsored nofollow noopener">{upcoming ? 'FANZAで予約' : 'FANZAで見る'}</a>
+          </div>
+        </div>
+      </article>
+    );
+  })}
+</div>

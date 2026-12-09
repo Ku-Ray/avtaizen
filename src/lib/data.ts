@@ -34,6 +34,8 @@ export interface Work {
   samples: string[];
   movie?: string;
   rank?: number;
+  floor?: string; // 素人は 'videoc'（動画 videoa は無し）
+  amateurRank?: number; // 素人の中の人気の順位（動画の rank とは別の並び）
   fetched: string;
 }
 
@@ -84,6 +86,8 @@ export const works: Work[] = (raw.works as Work[])
   }))
   .sort((a, b) => b.date.localeCompare(a.date) || a.code.localeCompare(b.code));
 
+export const isAmateur = (work: Work) => work.floor === 'videoc';
+export const byAmateurRank = (a: Work, b: Work) => (a.amateurRank ?? 1e9) - (b.amateurRank ?? 1e9) || b.date.localeCompare(a.date);
 export const byCid = new Map(works.map((work) => [work.cid, work]));
 export const isUpcoming = (work: Work) => work.date > today;
 export const byRank = (a: Work, b: Work) => (a.rank ?? 1e9) - (b.rank ?? 1e9) || b.date.localeCompare(a.date);
