@@ -1,0 +1,27 @@
+---
+// 女優名がわかった素人作品（特定済）の入口（12-09 SEO レビュー③）。特定済の作品と、素人名義の多い女優のページへ中のリンクを集める
+// 作品は新しい順に最大 240 本。全部は女優ページの「素人名義」の節から
+import Base from '../layouts/Base.astro';
+import TileGrid from '../components/TileGrid.astro';
+import { actresses, isFanCast, works } from '../lib/data';
+
+const fanWorks = works.filter((work) => isFanCast(work));
+const shown = fanWorks.slice(0, 240);
+const fanActresses = [...actresses.values()]
+  .map((group) => ({ group, count: group.works.filter((work) => isFanCast(work) && work.fanCast.some((a) => a.id === group.id)).length }))
+  .filter((row) => row.count > 0)
+  .sort((a, b) => b.count - a.count)
+  .slice(0, 80);
+---
+<Base title={`素人作品の女優名一覧（特定済${fanWorks.length.toLocaleString()}本）・素人名義の出演作`} description={`FANZAに出演者の記載が無い素人作品など${fanWorks.length.toLocaleString()}本の女優名を、ファンの投稿サイトの情報から掲載（特定済）。素人名義の出演作が多い女優の一覧と、新しい順の作品。毎日更新。`} crumbs={[{ name: '特定済の作品' }]}>
+  <h1 class="page-title">女優名がわかった素人作品（特定済）</h1>
+  <p class="page-lead">{fanWorks.length.toLocaleString()}本・FANZAに出演者の記載が無い作品のうち、ファンの投稿サイトの名前がDMMの女優と一致したもの（<a href="/about#identify">特定済とは</a>）</p>
+  <section class="section">
+    <h2>素人名義の出演作が多い女優</h2>
+    <ul class="names">{fanActresses.map(({ group, count }) => <li><a href={`/actress/${group.id}#fan-works`}>{group.name}</a><small>{count}本</small></li>)}</ul>
+  </section>
+  <section class="section">
+    <h2>新しい順（{shown.length}本）</h2>
+    <TileGrid works={shown} eager={6} />
+  </section>
+</Base>

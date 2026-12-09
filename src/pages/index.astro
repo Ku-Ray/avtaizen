@@ -3,7 +3,7 @@
 import Base from '../layouts/Base.astro';
 import TileGrid from '../components/TileGrid.astro';
 import HeroCarousel, { type Slide } from '../components/HeroCarousel.astro';
-import { actresses, cardImage, byDate, byRank, genres, isUpcoming, isVR, jpDate, makers, offOf, saleOver, today, weekday, works, type Work } from '../lib/data';
+import { actresses, cardImage, byDate, byRank, genres, isFanCast, isUpcoming, isVR, jpDate, makers, offOf, saleOver, today, weekday, works, type Work } from '../lib/data';
 import { priceDrop } from '../lib/prices';
 import { SCHOOL_THEME } from '../../scripts/lib/minor.mjs';
 import { SITE } from '../site';
@@ -15,6 +15,8 @@ const todays = [...(byDate.get(latestDate) ?? [])].sort(byRank).slice(0, 12);
 const upcoming = works.filter(isUpcoming).sort(byRank).slice(0, 12);
 const popular = released.filter((work) => work.rank !== undefined && work.date >= new Date(Date.parse(today) - 30 * 86_400_000).toISOString().slice(0, 10)).sort(byRank).slice(0, 12);
 const hotActresses = [...actresses.values()].filter((g) => g.works.some((w) => w.date >= new Date(Date.parse(today) - 60 * 86_400_000).toISOString().slice(0, 10))).sort((a, b) => Math.min(...a.works.map((w) => w.rank ?? 1e9)) - Math.min(...b.works.map((w) => w.rank ?? 1e9))).slice(0, 40);
+// 女優名がわかった素人作品（特定済）：直近30日の人気順。/identified と女優ページの素人名義へ中のリンクを集める（12-09 SEO レビュー③）
+const fanRecent = released.filter((work) => isFanCast(work) && work.date >= new Date(Date.parse(today) - 30 * 86_400_000).toISOString().slice(0, 10)).sort(byRank).slice(0, 12);
 const onSale = released.filter((work) => offOf(work) > 0).sort((a, b) => offOf(b) - offOf(a) || b.reviewCount - a.reviewCount).slice(0, 10);
 const topGenres = [...genres.values()].sort((a, b) => b.works.length - a.works.length).slice(0, 30);
 // 発売日の入口：直近7日の発売日と、これからの発売日（14日分）。新作・発売前の作品ページへの道を増やす
@@ -80,6 +82,13 @@ const slides = ([
       <h2>セール中（割引率の高い順）</h2>
       <TileGrid works={onSale} />
       <p class="section__more"><a href="/sale">セール中の作品をすべて見る ›</a> ／ <a href="/cheap">300円以下の作品 ›</a></p>
+    </section>
+  )}
+  {fanRecent.length > 0 && (
+    <section class="section">
+      <h2>女優名がわかった素人作品（特定済）</h2>
+      <TileGrid works={fanRecent} eager={0} />
+      <p class="section__more"><a href="/identified">特定済の作品と、素人名義の多い女優 ›</a></p>
     </section>
   )}
   <section class="section">
