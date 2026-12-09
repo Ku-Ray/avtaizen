@@ -46,7 +46,21 @@ const compare = [work, ...[...byActress.flatMap((row) => row.list), ...sameSerie
 const headTitle = work.title.length > 14 ? `${work.title.slice(0, 14)}…` : work.title;
 const headCast = hasCast ? `${castList.slice(0, 2).map((a) => a.name).join('・')}${castList.length > 2 ? 'ほか' : ''} ` : '';
 const h1 = `${work.code} ${headCast}『${headTitle}』`;
-const title = `${work.code} ${work.title}${cast ? `（${cast}）` : ''} 無料サンプル動画`;
+// 作品名は30字で切る：長いと後ろの女優名が検索結果で見えず、Google が題を書き換えて女優名を落としていた（12-09 実SERP nghj-088）。並びは変えない
+const titleName = work.title.length > 30 ? `${work.title.slice(0, 30)}…` : work.title;
+const title = `${work.code} ${titleName}${cast ? `（${cast}）` : ''} 無料サンプル動画`;
+// サンプル動画の構造化データ（発売済みでサンプルのある作品だけ。発売前は uploadDate が未来になるので付けない）
+const videoLd = work.movie && !upcoming
+  ? JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'VideoObject',
+      name: `${work.code} ${titleName} サンプル動画`,
+      description: `${work.code}「${work.title}」のFANZA公式サンプル動画${cast ? `。出演：${cast}` : ''}`,
+      thumbnailUrl: [work.image],
+      uploadDate: `${work.date}T00:00:00+09:00`,
+      embedUrl: work.movie,
+    }).replace(/</g, '\\u003c')
+  : '';
 // 検索結果の説明文は女優名から（上位の av-wiki・erodougazo も説明文の頭が女優名。12-08 Google）
 const description = `${hasCast ? `${work.code}の女優は${cast}。` : ''}${work.code}「${work.title}」。${upcoming ? `${jpDate(work.date)}発売予定` : `${jpDate(work.date)}発売`}${work.maker ? `・${work.maker.name}` : ''}。FANZA公式の無料サンプル動画・サンプル画像${stats ? `、記録上の最安値${yen(stats.min)}` : ''}と、同じ女優・シリーズの作品をまとめています。`;
 const crumbs = [
@@ -75,6 +89,7 @@ const faqs = [
 ];
 ---
 <Base title={title} description={description} crumbs={crumbs} image={work.image}>
+  {videoLd && <script type="application/ld+json" set:html={videoLd} />}
   <article class="work">
     <h1 class="work-hero__title">{h1}</h1>
     {work.title.length > 14 && <p class="work-hero__full">{work.title}</p>}
