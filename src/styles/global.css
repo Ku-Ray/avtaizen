@@ -450,3 +450,6 @@ html.is-modal { overflow: hidden; }
 .contact-form input[type="text"], .contact-form input[type="email"], .contact-form textarea { font: inherit; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; width: 100%; box-sizing: border-box; }
 .contact-form__trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .contact-form button { justify-self: start; cursor: pointer; border: 0; }
+
+/* 女優ページの特定済の節の説明（12-09） */
+.section-note { margin: -4px 0 12px; color: var(--sub); font-size: 13px; line-height: 1.7; }

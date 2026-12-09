@@ -5,7 +5,7 @@ import TileGrid from '../../components/TileGrid.astro';
 import ActressStats from '../../components/ActressStats.astro';
 import ActressBox from '../../components/ActressBox.astro';
 import { LIVE_BANNERS, LIVE_FACTS } from '../../lib/live';
-import { actresses, byRank, isUpcoming, jpDate, type Group } from '../../lib/data';
+import { actressProfiles, actresses, byRank, isFanCast, isUpcoming, jpDate, type Group } from '../../lib/data';
 
 export function getStaticPaths() {
   return [...actresses.values()].map((group) => ({ params: { id: group.id }, props: { group } }));
@@ -15,13 +15,37 @@ const upcoming = group.works.filter(isUpcoming).reverse();
 const released = group.works.filter((work) => !isUpcoming(work));
 const popular = released.filter((work) => work.rank !== undefined).sort(byRank).slice(0, 12);
 const latest = released[0];
-// title は実 SERP の上位の型（名前（よみ）の作品一覧（全N本））に合わせる（12-06 Yahoo! で確認）
-const title = `${group.name}${group.ruby ? `（${group.ruby}）` : ''}の作品一覧（${group.works.length}本）新作・発売予定・人気作`;
-const description = `${group.name}${group.ruby ? `（${group.ruby}）` : ''}のFANZAの出演作品${group.works.length}本を新しい順に掲載。${latest ? `最新作は${jpDate(latest.date)}発売の${latest.code}。` : ''}${upcoming.length ? `発売予定${upcoming.length}本。` : ''}品番・無料サンプル動画つき。`;
+const next = upcoming[0];
+// 素人名義など、FANZA に名前の無い出演作（特定済）。FANZA の女優一覧には出ない＝このページだけの中身（12-09 SEO レビュー②）
+const fanWorks = group.works.filter((work) => isFanCast(work));
+const fanSources = [...new Set(fanWorks.map((work) => work.fanSource))].join('・');
+// title は実 SERP の上位の型（名前（よみ）の作品一覧（全N本））に合わせる（12-06 Yahoo! で確認）。素人名義がある人は av-wiki の上位の型「素人名義含む」も（12-09）
+const title = `${group.name}${group.ruby ? `（${group.ruby}）` : ''}の作品一覧（${fanWorks.length ? '素人名義含む・' : ''}${group.works.length}本）新作・発売予定・人気作`;
+const description = `${group.name}${group.ruby ? `（${group.ruby}）` : ''}のFANZAの出演作品${group.works.length}本を新しい順に掲載${fanWorks.length ? `（素人名義など特定済${fanWorks.length}本を含む）` : ''}。${latest ? `最新作は${jpDate(latest.date)}発売の${latest.code}。` : ''}${next ? `次の新作は${jpDate(next.date)}発売予定の${next.code}。` : ''}品番・無料サンプル動画つき。`;
+const profile = actressProfiles[group.id];
+const personLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: group.name,
+  ...(group.ruby ? { alternateName: group.ruby } : {}),
+  ...(profile?.image ? { image: profile.image } : {}),
+  ...(profile?.birthday && /^\d{4}-\d{2}-\d{2}$/.test(profile.birthday) ? { birthDate: profile.birthday } : {}),
+  url: `https://avtaizen.com/actress/${group.id}`,
+}).replace(/</g, '\\u003c');
 ---
 <Base title={title} description={description} crumbs={[{ name: '女優', path: '/actress' }, { name: group.name }]} image={group.works[0]?.thumb}>
   <h1 class="page-title">{group.name}の作品一覧</h1>
   <p class="page-lead">{group.ruby && <>{group.ruby}・</>}{group.works.length}本{upcoming.length > 0 && <>（発売予定 {upcoming.length}本）</>}</p>
+  {(latest || next) && (
+    <p class="answer-box answer-box--top">
+      {latest && <><span class="answer-box__q">{group.name}の最新作は</span>
+        <span class="answer-box__a"><a href={`/works/${latest.slug}`}>{latest.code}</a></span>
+        <small>{jpDate(latest.date)}発売・{latest.title.length > 40 ? `${latest.title.slice(0, 40)}…` : latest.title}</small></>}
+      {next && <small>次の新作：<a href={`/works/${next.slug}`}>{next.code}</a>（{jpDate(next.date)}発売予定）{upcoming.length > 1 && <>ほか発売予定{upcoming.length - 1}本</>}</small>}
+      {fanWorks.length > 0 && <small>素人名義など、FANZAに名前の無い出演作（特定済）：<a href="#fan-works">{fanWorks.length}本</a></small>}
+    </p>
+  )}
+  <script type="application/ld+json" set:html={personLd} />
   <ActressBox actress={{ id: group.id, name: group.name, ruby: group.ruby }} heading={false} />
   {upcoming.length > 0 && (
     <section class="section">
@@ -33,6 +57,13 @@ const description = `${group.name}${group.ruby ? `（${group.ruby}）` : ''}のF
     <section class="section">
       <h2>人気の作品</h2>
       <TileGrid works={popular} ranked eager={upcoming.length ? 0 : 6} />
+    </section>
+  )}
+  {fanWorks.length > 0 && (
+    <section class="section" id="fan-works">
+      <h2>素人名義・FANZAに名前の無い出演作（特定済{fanWorks.length}本）</h2>
+      <p class="section-note">FANZAの作品情報に出演者の記載が無い作品のうち、ファンの投稿サイト（{fanSources}）で{group.name}とされている作品です。<a href="/about#identify">特定済とは</a>／<a href="/contact" rel="nofollow">間違い・削除のご依頼</a></p>
+      <TileGrid works={fanWorks} eager={0} />
     </section>
   )}
   <a class="live-band" href={LIVE_BANNERS.avNama.url} target="_blank" rel="sponsored nofollow noopener">
