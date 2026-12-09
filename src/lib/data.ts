@@ -14,6 +14,7 @@ export interface Work {
   date: string;
   minutes?: number;
   actresses: Ref[];
+  fanSource: string; // 特定済の出どころ（ページに文字で出す）
   fanCast: Ref[]; // FANZA に記載が無い作品で、ファンの投稿サイトの名前が DMM の女優と一致したもの（scripts/identify.mjs）
   directors: Ref[];
   maker?: Ref;
@@ -40,7 +41,15 @@ const SAMPLE = process.env.AV_SAMPLE === '1';
 const read = (file: string, fallback: unknown) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback);
 const raw = read(SAMPLE ? 'scripts/sample/works.json' : 'data/works.json', { updatedAt: '', works: [] });
 const slugs: Record<string, string> = read(SAMPLE ? 'scripts/sample/slugs.json' : 'data/slugs.json', {});
-const identified: Record<string, { names: Ref[] }> = read(SAMPLE ? 'scripts/sample/identify.json' : 'data/identify.json', { works: {} }).works ?? {};
+const identifyStore = read(SAMPLE ? 'scripts/sample/identify.json' : 'data/identify.json', { works: {} });
+const identified: Record<string, { names: Ref[] }> = identifyStore.works ?? {};
+const identifiedWiki: Record<string, { names: Ref[] }> = identifyStore.seesaa ?? {}; // av-wiki に無い作品の2つ目の出どころ（scripts/identify_seesaa.mjs）
+// 特定済の名前と出どころ：av-wiki を先に、無ければ seesaa の wiki
+const fanOf = (cid: string): { cast: Ref[]; source: string } => {
+  if (identified[cid]?.names?.length) return { cast: identified[cid].names, source: 'av-wiki.net' };
+  if (identifiedWiki[cid]?.names?.length) return { cast: identifiedWiki[cid].names, source: 'seesaawiki.jp の AV女優の名前特定wiki' };
+  return { cast: [], source: '' };
+};
 export interface ActressProfile { name: string; ruby?: string; bust?: string; cup?: string; waist?: string; hip?: string; height?: string; birthday?: string; blood?: string; hobby?: string; pref?: string; image?: string }
 // 女優のプロフィール（DMM 女優検索 API・scripts/actresses.mjs）
 export const actressProfiles: Record<string, ActressProfile> = read(SAMPLE ? 'scripts/sample/actresses.json' : 'data/actresses.json', { actresses: {} }).actresses ?? {};
@@ -65,7 +74,10 @@ export const works: Work[] = (raw.works as Work[])
     label: named(work.label),
     series: named(work.series),
     movie: work.movie ? toSiteId(work.movie) : undefined,
-    fanCast: work.actresses.length === 0 && !identifyBlock.has(work.cid) ? (identified[work.cid]?.names ?? []) : [],
+    ...(() => {
+      const fan = work.actresses.length === 0 && !identifyBlock.has(work.cid) ? fanOf(work.cid) : { cast: [], source: '' };
+      return { fanCast: fan.cast, fanSource: fan.source };
+    })(),
   }))
   .sort((a, b) => b.date.localeCompare(a.date) || a.code.localeCompare(b.code));
 

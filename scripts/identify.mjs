@@ -42,7 +42,7 @@ async function getJson(path) {
 }
 
 // DMM 女優検索 API で名前が一致する女優（「名前（旧名）」の形も名前の部分で一致とみる）
-async function dmmActress(name, cache) {
+export async function dmmActress(name, cache) {
   if (name in cache) return cache[name];
   const params = new URLSearchParams({ api_id: process.env.DMM_API_ID, affiliate_id: process.env.DMM_AFFILIATE_ID, keyword: name, hits: '20', output: 'json' });
   await sleep(1000);

@@ -1,4 +1,4 @@
-# 記載の無い作品の女優名（特定済）の全件取得を、Mac を使わずに進める（AV大全）
+# 記載の無い作品の女優名（特定済）の全件取得（av-wiki → seesaa の wiki）を、Mac を使わずに進める（AV大全）
 # サーバーの保管データ（avtaizen-data/identify.json）の続きのページから最大4時間取り、identify.json だけを戻す
 # 終わっていなければ自分をもう一度起こす（最大 round 8 まで）。終わったら daily を起こして公開する
 # daily と重なってもよいように、daily は全件取得の途中は identify.json を書き戻さない（daily.yml）
@@ -16,7 +16,7 @@ permissions:
 jobs:
   backfill:
     runs-on: ubuntu-latest
-    timeout-minutes: 270
+    timeout-minutes: 330
     env:
       REMOTE: ${{ secrets.DEPLOY_REMOTE }}
     steps:
@@ -34,11 +34,19 @@ jobs:
         run: |
           mkdir -p data
           rsync -az -e "ssh -i ~/.ssh/id_deploy" "$REMOTE:avtaizen-data/works.json" "$REMOTE:avtaizen-data/identify.json" data/
-      - name: 全件の続きを取る（最大240分）
-        run: node scripts/identify.mjs
+      - name: av-wiki の全件の続き（終わっていれば何もしない。終わった全件を最初から取り直さないため）
+        run: |
+          if node -e "process.exit(require('./data/identify.json').backfill?.done ? 1 : 0)"; then node scripts/identify.mjs; fi
         env:
           IDENTIFY_BACKFILL: '1'
           IDENTIFY_BUDGET_MIN: '240'
+          DMM_API_ID: ${{ secrets.DMM_API_ID }}
+          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
+      - name: av-wiki に名前の無い作品を seesaa の wiki で（av-wiki が終わっているときだけ・最大240分）
+        run: |
+          if node -e "process.exit(require('./data/identify.json').backfill?.done ? 0 : 1)"; then node scripts/identify_seesaa.mjs; fi
+        env:
+          IDENTIFY_SEESAA_MIN: '240'
           DMM_API_ID: ${{ secrets.DMM_API_ID }}
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
       - name: identify.json だけを保管データへ戻す
@@ -48,7 +56,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if node -e "process.exit(require('./data/identify.json').backfill?.done ? 0 : 1)"; then
+          if ! node scripts/identify_busy.mjs; then
             echo "全件おわり → daily で公開"
             gh workflow run daily.yml -R "$GITHUB_REPOSITORY" -f mode=daily
           elif [ "${{ inputs.round }}" -lt 8 ]; then

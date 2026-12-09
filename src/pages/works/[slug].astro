@@ -82,7 +82,7 @@ const summary = [
 const esc = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 const castLinks = castList.map((actress) => `<a href="/actress/${actress.id}">${esc(actress.name)}</a>`).join('、');
 const faqs = [
-  { q: `${work.code}の出演女優は誰？`, a: fan ? `FANZAの作品情報に出演者の記載はありません。ファンの投稿サイト（av-wiki）では${castLinks}とされ、DMMに同じ名前の女優が登録されています。` : hasCast ? `FANZAの作品情報では${castLinks}です。` : 'FANZAの作品情報に出演者の記載はありません。' },
+  { q: `${work.code}の出演女優は誰？`, a: fan ? `FANZAの作品情報に出演者の記載はありません。ファンの投稿サイト（${work.fanSource}）では${castLinks}とされ、DMMに同じ名前の女優が登録されています。` : hasCast ? `FANZAの作品情報では${castLinks}です。` : 'FANZAの作品情報に出演者の記載はありません。' },
   { q: `${work.code}の発売日はいつ？`, a: `<a href="/date/${work.date}">${jpDate(work.date)}（${weekday(work.date)}）</a>${upcoming ? 'の発売予定です。発売前でもFANZAで予約できます。' : 'に発売されました。'}` },
   { q: `${work.code}のサンプル動画はある？`, a: `${work.movie ? 'あります。このページの画像か「▶ サンプル再生」を押すと、FANZA公式のサンプル動画が無料で再生されます。' : `FANZAのサンプル動画はありません（${asOf}時点）。`}${work.samples.length ? `サンプル画像は${work.samples.length}枚です。` : ''}` },
   ...(price ? [{ q: `${work.code}の値段は？`, a: `${asOf}時点で${price}${saleOn ? `（定価${yen(work.listPrice)}から${off}%OFF・${esc(work.sale!.title)}）` : ''}です。${stats ? `記録上の最安値は${yen(stats.min)}（${stats.minDate}）です。` : ''}${work.subscription ? '月額の見放題ch デラックスの対象です。' : ''}` }] : []),
@@ -98,7 +98,7 @@ const faqs = [
       <span class="answer-box__a">{hasCast ? castList.map((actress, i) => (<>{i > 0 && '、'}<a href={`/actress/${actress.id}`}>{actress.name}</a></>)) : '記載なし'}</span>
       {fan && <span class="answer-box__tag">特定済</span>}
       <small>{fan
-        ? <>FANZAに記載なし・ファンの投稿サイト（av-wiki.net）の情報・<a href="/about#identify">特定済とは／間違い・削除のご依頼</a></>
+        ? <>FANZAに記載なし・ファンの投稿サイト（{work.fanSource}）の情報・<a href="/about#identify">特定済とは／間違い・削除のご依頼</a></>
         : <>FANZAの作品情報より・{asOf}時点</>}{upcoming && <>・配信開始 {jpDate(work.date)}（予定）</>}{byActress.length > 0 && <> → <a href="#same-actress">{castList[0].name}のほかの作品</a></>}</small>
     </p>
     <div class="work-hero">

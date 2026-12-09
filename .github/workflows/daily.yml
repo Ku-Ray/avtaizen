@@ -39,10 +39,10 @@ jobs:
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
       - name: 記載の無い作品の女優名（ファンの投稿サイト × DMM 女優検索・保管データに identify.json があるときだけ・失敗しても止めない）
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 35
         # 全件取得（identify.yml）の途中は動かさない・書き戻さない（あちらの続きを消さないため）
         run: |
-          if [ -f data/identify.json ] && node -e "process.exit(require('./data/identify.json').backfill?.done === false ? 1 : 0)"; then node scripts/identify.mjs; fi
+          if [ -f data/identify.json ] && ! node scripts/identify_busy.mjs; then node scripts/identify.mjs; node scripts/identify_seesaa.mjs; fi
         env:
           DMM_API_ID: ${{ secrets.DMM_API_ID }}
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
@@ -62,7 +62,7 @@ jobs:
           GSC_KEY: ${{ secrets.GSC_KEY }}
       - name: データを保管
         run: |
-          if [ -f data/identify.json ] && node -e "process.exit(require('./data/identify.json').backfill?.done === false ? 0 : 1)"; then EX="--exclude identify.json"; else EX=""; fi
+          if node scripts/identify_busy.mjs; then EX="--exclude identify.json"; else EX=""; fi
           rsync -az --delete $EX -e "ssh -i ~/.ssh/id_deploy" data/ "$REMOTE:avtaizen-data/"
       - run: npm run build
       - name: 公開
