@@ -334,18 +334,19 @@ html.is-modal { overflow: hidden; }
 @media (max-width: 420px) { .work-tile__cta { font-size: 12px; letter-spacing: -.02em; } .work-tile__body { padding: 8px 8px 10px; } }
 
 /* ===== トップのカルーセル ===== */
-.hero-cars { position: relative; margin: -16px -16px 16px; }
+.hero-cars { position: relative; margin: -16px -16px 16px; container-type: inline-size; }
 .hero-cars__track { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .hero-cars__track::-webkit-scrollbar { display: none; }
-.hero-slide { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 380px; padding: 24px 20px; overflow: hidden; background: var(--slide); color: #fff; text-decoration: none; scroll-snap-align: center; }
+.hero-slide { position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--slide); color: #fff; text-decoration: none; scroll-snap-align: center; }
 .hero-slide:hover { text-decoration: none; }
-.hero-slide__text { display: flex; flex-direction: column; gap: 6px; }
+.hero-slide__text { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 16px 20px 20px; }
 .hero-slide__eyebrow { color: #ffffffcc; font-size: 12px; font-weight: 700; letter-spacing: .08em; }
 .hero-slide__title { font-size: 26px; font-weight: 900; line-height: 1.3; }
 .hero-slide__sub { color: #ffffffd9; font-size: 13px; line-height: 1.6; }
 .hero-slide__cta { align-self: flex-start; margin-top: 6px; padding: 8px 16px; border-radius: 999px; background: #fff; color: #17141a; font-size: 14px; font-weight: 800; }
-.hero-slide__imgs { display: flex; gap: 8px; justify-content: flex-end; }
-.hero-slide__imgs img { display: block; width: 31%; max-width: 147px; height: auto; aspect-ratio: 147 / 200; object-fit: contain; border-radius: 6px; background: #0006; box-shadow: 0 10px 24px rgb(0 0 0 / 40%); }
+/* 画像は枠いっぱい：スマホは上に3枚の帯、PC は右に高さいっぱい */
+.hero-slide__imgs { order: -1; display: flex; gap: 2px; background: #000; }
+.hero-slide__imgs img { display: block; flex: 1 1 0; min-width: 0; height: auto; aspect-ratio: 400 / 544; object-fit: cover; background: #111; }
 .hero-cars__dots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
 .hero-cars__dots button { width: 18px; height: 6px; padding: 0; border: 0; border-radius: 3px; background: #0002; cursor: pointer; }
 .hero-cars__dots button[aria-current="true"] { width: 28px; background: var(--red); }
@@ -353,10 +354,11 @@ html.is-modal { overflow: hidden; }
 @media (min-width: 760px) {
   .hero-cars { margin: 0 0 20px; }
   .hero-cars__track { grid-auto-columns: 100%; gap: 16px; }
-  .hero-slide { flex-direction: row; align-items: center; min-height: 0; aspect-ratio: 3 / 1; padding: 28px 72px; border-radius: 12px; }
-  .hero-slide__title { font-size: 34px; }
-  .hero-slide__imgs { flex: none; width: 46%; }
-  .hero-slide__imgs img { max-width: 170px; }
+  .hero-slide { flex-direction: row; align-items: stretch; aspect-ratio: 16 / 5; border-radius: 12px; }
+  .hero-slide__text { flex: 1; min-width: 0; justify-content: center; padding: 24px 20px 24px 66px; }
+  .hero-slide__title { font-size: clamp(20px, 2.3cqi, 30px); word-break: auto-phrase; }
+  .hero-slide__imgs { order: 0; flex: none; height: 100%; overflow: hidden; }
+  .hero-slide__imgs img { flex: none; width: auto; height: 100%; }
   .hero-cars__arrow { position: absolute; z-index: 2; top: 42%; display: block; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgb(0 0 0 / 55%); color: #fff; font-size: 28px; line-height: 1; cursor: pointer; }
   .hero-cars__arrow.is-prev { left: 14px; } .hero-cars__arrow.is-next { right: 14px; }
 }
@@ -374,11 +376,12 @@ html.is-modal { overflow: hidden; }
 .gallery__play { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 420px; margin: 16px auto 0; padding: 12px; border: 2px solid var(--red); border-radius: 999px; background: #fff; color: var(--red); font-size: 17px; font-weight: 800; cursor: pointer; }
 .gallery__play small { color: var(--sub); font-size: 11px; font-weight: 400; }
 /* ライブチャットのスライド・帯・カード（12-08） */
-.hero-slide__banner { position: relative; align-self: stretch; }
-.hero-slide__banner img { display: block; width: 100%; max-width: 640px; height: auto; border-radius: 8px; box-shadow: 0 10px 28px rgb(0 0 0 / 50%); }
+.hero-slide__banner { position: relative; order: -1; display: block; }
+@media (min-width: 760px) { .hero-slide__banner { order: 0; flex: none; align-self: center; width: min(640px, 58%); margin-right: 72px; } }
+.hero-slide__banner img { display: block; width: 100%; max-width: 640px; height: auto; box-shadow: 0 10px 28px rgb(0 0 0 / 50%); }
+@media (min-width: 760px) { .hero-slide__banner img { border-radius: 8px; } }
 .hero-slide__banner small, .lo__tag small { margin-left: 6px; padding: 1px 5px; border: 1px solid currentColor; border-radius: 3px; font-size: 10px; font-weight: 700; opacity: .7; }
-.hero-slide__banner small { display: table; margin: 6px 0 0 auto; color: #fff; }
-@media (min-width: 760px) { .hero-slide__banner { flex: none; align-self: center; width: 52%; } }
+.hero-slide__banner small { position: absolute; right: 6px; bottom: 6px; margin: 0; background: rgb(0 0 0 / 55%); color: #fff; }
 .live-dot { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; padding: 2px 7px; border-radius: 4px; background: #e60033; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .06em; vertical-align: 1px; }
 .live-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: live-blink 1.4s ease-in-out infinite; }
 @keyframes live-blink { 50% { opacity: .25; } }
