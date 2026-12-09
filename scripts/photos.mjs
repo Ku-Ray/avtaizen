@@ -36,7 +36,10 @@ async function fetchRange(from, to) {
   return items;
 }
 
-const real = (list) => (list ?? []).filter((ref) => ref.id !== 99999 && !/^[-－ー\s]*$/.test(ref.name)).map((ref) => ({ id: String(ref.id), name: ref.name }));
+const real = (list) => (list ?? []).filter((ref) => ref.id !== 99999 && !/^[-－ー\s]*$|^企画女優$|^素人$/.test(ref.name)).map((ref) => ({ id: String(ref.id), name: ref.name }));
+// 「女優名 写真集」で探す人の答えになる本だけ：題に写真集・PHOTO BOOK・グラビアとあり、女優が2人まで。
+// フロアの大半は動画の場面を切り出した本（Part.1・Scene.2 など）と雑誌（月刊〇〇 号）なので外す（12-09 確認：波多野結衣 506冊の多くがそれ）
+export const isPhotobook = (work) => work.actresses.length >= 1 && work.actresses.length <= 2 && /写真集|フォトブック|photo ?book|グラビア/i.test(work.title) && !/月刊|週刊[^実]|\d+年\d+月号|増刊/.test(work.title.replace(/週刊実話デジタル写真集/, ''));
 const normalize = (item) => ({
   cid: item.content_id,
   title: item.title,
@@ -55,7 +58,7 @@ async function main() {
   if (!process.env.DMM_API_ID) throw new Error('DMM_API_ID がありません');
   mkdirSync('data', { recursive: true });
   const store = existsSync(STORE) ? JSON.parse(readFileSync(STORE, 'utf8')) : { fullAt: '', works: [] };
-  const byCid = new Map(store.works.map((work) => [work.cid, work]));
+  const byCid = new Map(store.works.filter(isPhotobook).map((work) => [work.cid, work]));
   const today = jstDate();
   const full = !store.fullAt || Date.parse(today) - Date.parse(store.fullAt) >= FULL_EVERY_DAYS * 86_400_000 || process.argv[2] === 'full';
   const spans = [];
@@ -74,6 +77,7 @@ async function main() {
     for (const item of items) {
       const work = normalize(item);
       // 女優の付いた作品だけ・画像のある作品だけ・未成年を連想させる語の題は入れない
+      if (!isPhotobook(work)) continue;
       if (!work.actresses.length || !work.image || !work.date || MINOR_NG.some((word) => work.title.includes(word))) continue;
       byCid.set(work.cid, work);
     }
@@ -87,7 +91,7 @@ async function main() {
   console.log(`photos: ${full ? '全部' : '直近'}・API ${seen}件を確認・女優つき ${store.works.length}冊`);
 }
 
-main().catch((error) => {
+if (process.argv[1]?.endsWith('photos.mjs')) main().catch((error) => {
   console.error(error);
   process.exit(1);
 });
