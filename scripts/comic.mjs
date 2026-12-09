@@ -1,50 +1,13 @@
 // FANZA ブックスの漫画（ebook/comic）をジャンルごとに 売れ筋・新作・高評価・発売予定 で取って data/comic.json に置く（/comic・/comic/genre/〜）
-//   node --env-file=.env scripts/comic.mjs   … 毎日（ジャンル×4並び＝約60リクエスト）
+//   node --env-file=.env scripts/comic.mjs   … 毎日（ジャンル×4並び＝約60リクエスト）。全体は100冊ずつ（/comic/ranking）
+//   一覧に出た本は data/comic_books.json にためる（作品ページ /comic/{品番}）
 // 12-09 Ray の追記②「エロ漫画 人妻（7.2万）・ギャル（3.9万）・寝取られ（2.6万）」：上位にアフィリブログ＝一覧で入れる。文は API のデータだけ（一言なし・12-09 Ray）
 // 未成年・学校を連想させる作品（題・ジャンル名）は入れない。data/ は公開フォルダの外。1リクエストごとに1秒あける
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { SCHOOL_THEME } from './lib/minor.mjs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { COMIC_GENRES } from './lib/comic-genres.mjs';
+import { comicItems as items, jstDate, normalizeBook as normalize, safeBook as safe } from './lib/comic-api.mjs';
 
-const ENDPOINT = 'https://api.dmm.com/affiliate/v3/ItemList';
-const PER = 40;
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const jstDate = (ms = Date.now()) => new Date(ms + 9 * 3_600_000).toISOString().slice(0, 10);
-const NG = [...SCHOOL_THEME, '妹', 'つるぺた', 'ちっぱい', 'メスガキ', '小柄', 'ミニマム', '園児', '小学', '子ども', '子供'];
-
-async function items(params) {
-  const query = new URLSearchParams({ api_id: process.env.DMM_API_ID, affiliate_id: process.env.DMM_AFFILIATE_ID, site: 'FANZA', service: 'ebook', floor: 'comic', hits: '100', output: 'json', ...params });
-  for (let attempt = 1; ; attempt += 1) {
-    await sleep(1000);
-    try {
-      const response = await fetch(`${ENDPOINT}?${query}`);
-      if (!response.ok) throw new Error(`API ${response.status}`);
-      return (await response.json()).result?.items ?? [];
-    } catch (error) {
-      if (attempt >= 4) throw error;
-      await sleep(5000 * attempt);
-    }
-  }
-}
-const real = (list) => (list ?? []).filter((ref) => ref.id !== 99999 && !/^[-－ー\s]*$/.test(ref.name)).map((ref) => ({ id: String(ref.id), name: ref.name }));
-const normalize = (item) => ({
-  cid: item.content_id,
-  title: item.title,
-  url: item.affiliateURL,
-  date: item.date?.slice(0, 10),
-  pages: Number(item.volume) || undefined,
-  price: Number(String(item.prices?.price ?? '').replace(/\D/g, '')) || undefined,
-  authors: real(item.iteminfo?.author),
-  series: real(item.iteminfo?.series)[0],
-  genres: real(item.iteminfo?.genre).map((genre) => genre.name),
-  reviewAverage: item.review ? Number(item.review.average) : undefined,
-  reviewCount: item.review?.count ?? 0,
-  image: item.imageURL?.large ?? item.imageURL?.small,
-  tachiyomi: item.tachiyomi?.affiliateURL,
-});
-const safe = (book) => book.image && book.date && !NG.some((word) => book.title.includes(word) || book.genres.some((genre) => genre.includes(word)));
-
-async function lists(extra) {
+async function lists(extra, PER = 40) {
   const today = jstDate();
   // 外した作品で足りないときは次の100件も見る（3ページまで）
   const pick = async (params, filter = () => true) => {
@@ -66,7 +29,7 @@ async function lists(extra) {
 async function main() {
   if (!process.env.DMM_API_ID) throw new Error('DMM_API_ID がありません');
   mkdirSync('data', { recursive: true });
-  const store = { updatedAt: new Date().toISOString(), all: await lists({}), genres: {} };
+  const store = { updatedAt: new Date().toISOString(), all: await lists({}, 100), genres: {} };
   for (const genre of COMIC_GENRES) {
     store.genres[genre.slug] = await lists({ article: 'genre', article_id: genre.id });
     const g = store.genres[genre.slug];
@@ -74,6 +37,16 @@ async function main() {
   }
   writeFileSync('data/comic.json.tmp', JSON.stringify(store));
   renameSync('data/comic.json.tmp', 'data/comic.json');
+  // 作品ページ（/comic/{品番}）の元：一度でも一覧に出た本をためる（順位が動いても URL を消さないため）。見えた日は seenAt
+  const booksFile = 'data/comic_books.json';
+  const books = existsSync(booksFile) ? JSON.parse(readFileSync(booksFile, 'utf8')) : {};
+  const day = jstDate();
+  for (const group of [store.all, ...Object.values(store.genres)]) {
+    for (const list of Object.values(group)) for (const book of list) books[book.cid] = { ...book, firstSeen: books[book.cid]?.firstSeen ?? day, seenAt: day };
+  }
+  writeFileSync(`${booksFile}.tmp`, JSON.stringify(books));
+  renameSync(`${booksFile}.tmp`, booksFile);
+  console.log(`comic: 作品ページの元 ${Object.keys(books).length}冊`);
 }
 
 main().catch((error) => {

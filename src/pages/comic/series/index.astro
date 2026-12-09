@@ -1,0 +1,40 @@
+---
+// 漫画のシリーズの入口（/comic/series）：次の巻の発売日が近い順 → 最近新刊が出た順。狙う語＝「エロ漫画 新刊 発売日」「エロ漫画 発売予定」
+import Base from '../../../layouts/Base.astro';
+import { comicSeries } from '../../../lib/comic';
+import { jpDate } from '../../../lib/data';
+
+const withNext = comicSeries.filter((s) => s.next).sort((a, b) => a.next!.date.localeCompare(b.next!.date));
+const recent = comicSeries.filter((s) => !s.next && s.latest).sort((a, b) => b.latest!.date.localeCompare(a.latest!.date)).slice(0, 300);
+const cover = (s: (typeof comicSeries)[number]) => (s.next ?? s.latest ?? s.books[0]).image;
+---
+<Base title={`エロ漫画の新刊・次の巻の発売日｜シリーズ${comicSeries.length}本の一覧（FANZA）`} description={`FANZAブックスのエロ漫画のシリーズ${comicSeries.length}本の、次の巻の発売日と最新刊。発売予定${withNext.length}シリーズ。毎日更新。`} crumbs={[{ name: 'エロ漫画', path: '/comic' }, { name: 'シリーズ' }]}>
+  <h1 class="page-title">エロ漫画の新刊・次の巻の発売日</h1>
+  <p class="page-lead">FANZAブックスで2冊以上出ているシリーズ・{comicSeries.length}本（毎日更新）</p>
+  <nav class="tabs" aria-label="並び">{withNext.length > 0 && <a href="#next">次の巻が決まっている</a>}<a href="#recent">最近新刊が出た</a></nav>
+  {withNext.length > 0 && (
+    <section class="section" id="next">
+      <h2>次の巻の発売日が決まっているシリーズ</h2>
+      <ul class="series-list">
+        {withNext.map((s, i) => (
+          <li><a href={`/comic/series/${s.id}`}><img src={cover(s)} alt={s.name} width="80" height="120" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" /><span><b>{s.name}</b><small>{jpDate(s.next!.date)}発売予定・全{s.total}{s.unit}</small></span></a></li>
+        ))}
+      </ul>
+    </section>
+  )}
+  <section class="section" id="recent">
+    <h2>最近新刊が出たシリーズ</h2>
+    <ul class="series-list">
+      {recent.map((s) => (
+        <li><a href={`/comic/series/${s.id}`}><img src={cover(s)} alt={s.name} width="80" height="120" loading="lazy" decoding="async" /><span><b>{s.name}</b><small>最新刊 {jpDate(s.latest!.date)}発売・全{s.total}{s.unit}</small></span></a></li>
+      ))}
+    </ul>
+  </section>
+</Base>
+<style>
+  .series-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .series-list a { display: flex; gap: 12px; align-items: center; color: inherit; text-decoration: none; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .series-list img { width: 60px; height: 90px; object-fit: cover; border-radius: 4px; flex: none; }
+  .series-list b { display: block; font-size: 14px; line-height: 1.5; }
+  .series-list small { display: block; margin-top: 4px; color: var(--sub); font-size: 12px; }
+</style>

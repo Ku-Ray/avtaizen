@@ -39,5 +39,6 @@ const top = rank[0];
   <section class="section">
     <h2>ほかのジャンル</h2>
     <div class="chips">{comicGenres.filter((other) => other.slug !== genre.slug).map((other) => <a href={`/comic/genre/${other.slug}`}>{other.word}</a>)}</div>
+    <p><a href="/comic/series">シリーズの新刊・次の巻の発売日の一覧へ</a></p>
   </section>
 </Base>

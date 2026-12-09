@@ -1,0 +1,64 @@
+---
+// 漫画のシリーズ（/comic/series/{id}）：最新刊・次の巻の発売日・巻の一覧。狙う語＝「{シリーズ名} 最新刊 発売日」「{シリーズ名} 続き」
+// 文は API のデータだけ（一言なし・12-09 Ray）。2冊以上あるシリーズだけ（src/lib/comic.ts）
+import Base from '../../../layouts/Base.astro';
+import BookGrid from '../../../components/BookGrid.astro';
+import { comicGenres, comicSeries, type ComicSeries } from '../../../lib/comic';
+import { jpDate } from '../../../lib/data';
+
+export function getStaticPaths() {
+  return comicSeries.map((series) => ({ params: { id: series.id }, props: { series } }));
+}
+const { series } = Astro.props as { series: ComicSeries };
+const { name, total, books, unit, latest, next } = series;
+const upcoming = books.filter((book) => latest ? book.date > latest.date : true);
+const released = latest ? books.filter((book) => book.date <= latest.date) : [];
+const authors = [...new Map(books.flatMap((book) => book.authors ?? []).map((a) => [a.name, a])).values()].slice(0, 3);
+const genreNames = new Set(books.flatMap((book) => book.genres ?? []));
+const genres = comicGenres.filter((genre) => genreNames.has(genre.name));
+const newest = unit === '話' ? '最新話' : unit === '号' ? '最新号' : '最新刊';
+const short = (text: string, n = 40) => (text.length > n ? `${text.slice(0, n)}…` : text);
+const nextText = next ? `次は${jpDate(next.date)}発売予定` : latest ? `${newest}は${jpDate(latest.date)}発売` : '';
+const title = `${name}の${newest}・発売日｜全${total}${unit}の一覧（${nextText}）`;
+const description = `FANZAブックスの『${name}』${authors.length ? `（${authors.map((a) => a.name).join('・')}）` : ''}全${total}${unit}を新しい順に一覧。${latest ? `${newest}は『${short(latest.title, 30)}』（${jpDate(latest.date)}発売）。` : ''}${next ? `次の${unit}は${jpDate(next.date)}発売予定。` : ''}無料の試し読みつき。毎日更新。`;
+const ld = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'BookSeries',
+  name,
+  ...(authors.length ? { author: authors.map((a) => ({ '@type': 'Person', name: a.name })) } : {}),
+  hasPart: books.slice(0, 20).map((book) => ({ '@type': 'Book', name: book.title, datePublished: book.date, ...(book.pages ? { numberOfPages: book.pages } : {}) })),
+});
+---
+<Base title={title} description={description} crumbs={[{ name: 'エロ漫画', path: '/comic' }, { name: 'シリーズ', path: '/comic/series' }, { name: short(name, 24) }]} image={latest?.image ?? books[0]?.image}>
+  <h1 class="page-title">{name}の{newest}・発売日</h1>
+  <p class="page-lead">{authors.length > 0 && <>{authors.map((a) => a.name).join('・')}・</>}全{total}{unit}{books.length < total && <>（新しい{books.length}{unit}を表示）</>}</p>
+  <p class="answer-box answer-box--top">
+    {latest && <><span class="answer-box__q">『{short(name, 24)}』の{newest}は</span>
+      <span class="answer-box__a"><a href={latest.url} target="_blank" rel="sponsored nofollow noopener">{short(latest.title, 36)}</a></span>
+      <small>{jpDate(latest.date)}発売{latest.pages && <>・{latest.pages}ページ</>}{latest.price && <>・{latest.price.toLocaleString('ja-JP')}円</>}{latest.tachiyomi && <>・<a href={latest.tachiyomi} target="_blank" rel="sponsored nofollow noopener">試し読み（無料）</a></>}</small></>}
+    {next
+      ? <small>次の{unit}：<a href={next.url} target="_blank" rel="sponsored nofollow noopener">{short(next.title, 36)}</a>（{jpDate(next.date)}発売予定・FANZAで予約できます）{upcoming.length > 1 && <>ほか発売予定{upcoming.length - 1}冊</>}</small>
+      : <small>次の{unit}の発売予定は、まだFANZAに出ていません（毎日確認しています）</small>}
+  </p>
+  <script type="application/ld+json" set:html={ld} />
+  {upcoming.length > 0 && (
+    <section class="section" id="upcoming">
+      <h2>{name}の発売予定</h2>
+      <BookGrid books={[...upcoming].reverse()} eager={4} seriesLinks={false} />
+    </section>
+  )}
+  <section class="section" id="list">
+    <h2>{name}の一覧（新しい順）</h2>
+    <BookGrid books={released} eager={upcoming.length ? 0 : 6} seriesLinks={false} />
+  </section>
+  {genres.length > 0 && (
+    <section class="section">
+      <h2>同じジャンルのエロ漫画</h2>
+      <div class="chips">{genres.map((genre) => <a href={`/comic/genre/${genre.slug}`}>{genre.word}</a>)}</div>
+    </section>
+  )}
+  <section class="section">
+    <h2>ほかのシリーズ</h2>
+    <p><a href="/comic/series">エロ漫画のシリーズ・次の巻の発売日の一覧へ</a></p>
+  </section>
+</Base>

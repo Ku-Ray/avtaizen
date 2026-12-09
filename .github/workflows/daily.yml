@@ -13,7 +13,7 @@ concurrency: daily
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 180
     env:
       REMOTE: ${{ secrets.DEPLOY_REMOTE }}
       DOCROOT: public_html/avtaizen.com
@@ -64,6 +64,13 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: node scripts/comic.mjs
+        env:
+          DMM_API_ID: ${{ secrets.DMM_API_ID }}
+          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
+      - name: 漫画のシリーズ（巻の一覧・次の巻の発売日・1回25分まで・失敗しても止めない）
+        continue-on-error: true
+        timeout-minutes: 30
+        run: node scripts/comic_series.mjs
         env:
           DMM_API_ID: ${{ secrets.DMM_API_ID }}
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}

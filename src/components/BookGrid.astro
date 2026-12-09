@@ -1,12 +1,15 @@
 ---
 // 本のカード（写真集・漫画）：表紙・発売日・題・作者・評価・ページ数と価格・試し読み・FANZA のボタン。画像は API の URL のまま（加工しない）
 import { jpDate, today } from '../lib/data';
-export interface Book { cid: string; title: string; url: string; date: string; pages?: number; price?: number; image: string; tachiyomi?: string; authors?: { name: string }[]; reviewAverage?: number; reviewCount?: number }
-const { books, eager = 0, ranked = false } = Astro.props as { books: Book[]; eager?: number; ranked?: boolean };
+import { comicBookPath, seriesOf } from '../lib/comic';
+export interface Book { cid: string; title: string; url: string; date: string; pages?: number; price?: number; image: string; tachiyomi?: string; authors?: { name: string }[]; reviewAverage?: number; reviewCount?: number; series?: { id: string; name: string } }
+const { books, eager = 0, ranked = false, seriesLinks = true } = Astro.props as { books: Book[]; eager?: number; ranked?: boolean; seriesLinks?: boolean };
 ---
 <div class="work-grid">
   {books.map((book, index) => {
     const upcoming = book.date > today;
+    const series = seriesLinks ? seriesOf(book) : undefined;
+    const page = comicBookPath(book.cid);
     return (
       <article class="work-tile">
         <a class="work-tile__media" href={book.url} target="_blank" rel="sponsored nofollow noopener">
@@ -15,9 +18,10 @@ const { books, eager = 0, ranked = false } = Astro.props as { books: Book[]; eag
         <div class="work-tile__body">
           {ranked && <div class="deal"><span class="deal__rank">{index + 1}位</span></div>}
           <p class="work-tile__code">{jpDate(book.date)}{upcoming ? '発売予定' : '発売'}</p>
-          <h3 class="work-tile__title">{book.title}</h3>
+          <h3 class="work-tile__title">{page ? <a href={page}>{book.title}</a> : book.title}</h3>
           {book.authors && book.authors.length > 0 && <p class="work-tile__cast">{book.authors.slice(0, 2).map((a) => a.name).join('・')}</p>}
           <p class="work-tile__label">{[book.reviewAverage && book.reviewCount ? `★${book.reviewAverage.toFixed(2)}（${book.reviewCount}件）` : '', book.pages && `${book.pages}ページ`, book.price && `${book.price.toLocaleString('ja-JP')}円`].filter(Boolean).join('・')}</p>
+          {series && <p class="work-tile__series"><a href={`/comic/series/${series.id}`}>シリーズ全{series.total}{series.unit}・{series.next ? "次の発売日" : series.unit === "話" ? "最新話" : "最新刊"}</a></p>}
           <div class="work-tile__actions">
             {book.tachiyomi && !upcoming && <a class="work-tile__sub" href={book.tachiyomi} target="_blank" rel="sponsored nofollow noopener">試し読み（無料）</a>}
             <a class="work-tile__cta" href={book.url} target="_blank" rel="sponsored nofollow noopener">{upcoming ? 'FANZAで予約' : 'FANZAで見る'}</a>
@@ -27,3 +31,7 @@ const { books, eager = 0, ranked = false } = Astro.props as { books: Book[]; eag
     );
   })}
 </div>
+<style>
+  .work-tile__series { margin: 2px 0 0; font-size: 12px; line-height: 1.5; }
+  .work-tile__series a { color: var(--link); text-decoration: underline; }
+</style>

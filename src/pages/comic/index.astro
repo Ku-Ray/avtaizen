@@ -10,6 +10,7 @@ import { comicAll, comicGenres } from '../../lib/comic';
   <section class="section">
     <h2>ジャンルから探す</h2>
     <div class="chips">{comicGenres.map((genre) => <a href={`/comic/genre/${genre.slug}`}>{genre.word}</a>)}</div>
+    <p><a href="/comic/ranking">エロ漫画ランキング（売れ筋100位）</a>・<a href="/comic/series">シリーズの新刊・次の巻の発売日</a></p>
   </section>
   <section class="section">
     <h2>エロ漫画の売れ筋</h2>
