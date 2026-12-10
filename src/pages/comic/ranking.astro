@@ -3,12 +3,12 @@
 import Base from '../../layouts/Base.astro';
 import BookGrid from '../../components/BookGrid.astro';
 import { comicAll, comicGenres, comicUpdatedAt } from '../../lib/comic';
-import { jpDate } from '../../lib/data';
+import { jpDate, q } from '../../lib/data';
 
 const rank = comicAll.rank;
 const asOf = comicUpdatedAt ? jpDate(new Date(Date.parse(comicUpdatedAt) + 9 * 3_600_000).toISOString().slice(0, 10)) : '';
 ---
-<Base title={`エロ漫画ランキング｜FANZAの売れ筋${rank.length}位まで（${asOf}更新）`} description={`FANZAブックスのエロ漫画の売れ筋ランキング${rank.length}位まで。${rank[0] ? `1位は『${rank[0].title.slice(0, 30)}』。` : ''}ジャンル別（${comicGenres.slice(0, 5).map((g) => g.word).join('・')}など）の1〜3位も。無料の試し読みつき。毎日更新。`} crumbs={[{ name: 'エロ漫画', path: '/comic' }, { name: 'ランキング' }]}>
+<Base title={`エロ漫画ランキング｜FANZAの売れ筋${rank.length}位まで（${asOf}更新）`} description={`FANZAブックスのエロ漫画の売れ筋ランキング${rank.length}位まで。${rank[0] ? `1位は${q(rank[0].title, 30)}。` : ''}ジャンル別（${comicGenres.slice(0, 5).map((g) => g.word).join('・')}など）の1〜3位も。無料の試し読みつき。毎日更新。`} crumbs={[{ name: 'エロ漫画', path: '/comic' }, { name: 'ランキング' }]}>
   <h1 class="page-title">エロ漫画ランキング</h1>
   <p class="page-lead">FANZAブックスの売れ筋（{asOf}時点・毎日更新）</p>
   <nav class="tabs" aria-label="並び"><a href="#all">総合</a><a href="#genres">ジャンル別</a></nav>

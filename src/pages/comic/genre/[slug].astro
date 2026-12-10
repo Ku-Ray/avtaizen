@@ -4,6 +4,7 @@
 import Base from '../../../layouts/Base.astro';
 import BookGrid from '../../../components/BookGrid.astro';
 import { comicGenres } from '../../../lib/comic';
+import { q } from '../../../lib/data';
 
 export function getStaticPaths() {
   return comicGenres.map((genre) => ({ params: { slug: genre.slug }, props: { genre } }));
@@ -12,7 +13,7 @@ const { genre } = Astro.props as { genre: (typeof comicGenres)[number] };
 const { rank, review, fresh, upcoming } = genre.lists;
 const top = rank[0];
 ---
-<Base title={`${genre.word}のエロ漫画おすすめ｜売れ筋・高評価・新作の一覧（FANZA）`} description={`FANZAの「${genre.name}」のエロ漫画を売れ筋${rank.length}冊・高評価${review.length}冊・新作${fresh.length}冊で一覧。${top ? `いま1位は『${top.title.slice(0, 30)}』。` : ''}無料の試し読みつき。毎日更新。`} crumbs={[{ name: 'エロ漫画', path: '/comic' }, { name: genre.word }]}>
+<Base title={`${genre.word}のエロ漫画おすすめ｜売れ筋・高評価・新作の一覧（FANZA）`} description={`FANZAの「${genre.name}」のエロ漫画を売れ筋${rank.length}冊・高評価${review.length}冊・新作${fresh.length}冊で一覧。${top ? `いま1位は${q(top.title, 30)}。` : ''}無料の試し読みつき。毎日更新。`} crumbs={[{ name: 'エロ漫画', path: '/comic' }, { name: genre.word }]}>
   <h1 class="page-title">{genre.word}のエロ漫画</h1>
   <p class="page-lead">FANZAブックスの「{genre.name}」・売れ筋／高評価（レビュー5件以上）／新作</p>
   <nav class="tabs" aria-label="並び"><a href="#rank">売れ筋</a><a href="#review">高評価</a><a href="#fresh">新作</a>{upcoming.length > 0 && <a href="#upcoming">発売予定</a>}</nav>

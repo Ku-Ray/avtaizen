@@ -4,7 +4,7 @@
 import Base from '../../layouts/Base.astro';
 import BookGrid from '../../components/BookGrid.astro';
 import { animeReleased, animeUpcoming, groupBy, monthKey, monthLabel } from '../../lib/anime';
-import { jpDate, today, weekday } from '../../lib/data';
+import { jpDate, q, today, weekday } from '../../lib/data';
 
 const thisMonth = monthKey(today);
 const releasedThisMonth = animeReleased.filter((work) => monthKey(work.date) === thisMonth);
@@ -16,10 +16,10 @@ const ld = JSON.stringify({
   '@context': 'https://schema.org',
   '@type': 'ItemList',
   name: `エロアニメ発売日カレンダー（${span}）`,
-  itemListElement: animeUpcoming.slice(0, 30).map((work, index) => ({ '@type': 'ListItem', position: index + 1, name: `${work.date} ${work.title}`, url: 'https://avtaizen.com/anime/calendar' })),
+  itemListElement: animeUpcoming.slice(0, 30).map((work, index) => ({ '@type': 'ListItem', position: index + 1, name: `${work.date} ${work.title}`, url: `https://avtaizen.com/anime/${work.cid}` })),
 });
 ---
-<Base title={`エロアニメ発売日カレンダー【${span}】発売予定${animeUpcoming.length}本の一覧（DVD・Blu-ray・配信）`} description={`エロアニメの発売予定を発売日順に。${span}の${animeUpcoming.length}本${next ? `（次は${jpDate(next.date)}『${next.title.slice(0, 24)}』）` : ''}と、今月FANZAで配信が始まった新作。毎日更新。`} crumbs={[{ name: 'エロアニメ', path: '/anime' }, { name: '発売日カレンダー' }]} image={animeUpcoming[0]?.image}>
+<Base title={`エロアニメ発売日カレンダー【${span}】発売予定${animeUpcoming.length}本の一覧（DVD・Blu-ray・配信）`} description={`エロアニメの発売予定を発売日順に。${span}の${animeUpcoming.length}本${next ? `（次は${jpDate(next.date)}${q(next.title, 24)}）` : ''}と、今月FANZAで配信が始まった新作。毎日更新。`} crumbs={[{ name: 'エロアニメ', path: '/anime' }, { name: '発売日カレンダー' }]} image={animeUpcoming[0]?.image}>
   <script type="application/ld+json" set:html={ld} />
   <h1 class="page-title">エロアニメ発売日カレンダー</h1>
   <p class="page-lead">{span}の発売予定（DVD・Blu-ray）{animeUpcoming.length}本を発売日順に。配信（FANZA動画）は発売日に始まるものが多く、予約はDVD・Blu-rayだけ</p>

@@ -1,0 +1,106 @@
+---
+// エロアニメの作品ページ（/anime/{品番}・12-10 点検 S1）：パッケージ・サンプル動画（FANZA 公式のプレイヤー）・サンプル画像・作品情報・同じシリーズの話・同じメーカー・売れ筋
+// 狙う語＝作品名・「作品名 エロアニメ」「作品名 第2話」。文は API のデータだけ。無料動画サイトの名前・リンクは出さない
+import Base from '../../layouts/Base.astro';
+import BookGrid from '../../components/BookGrid.astro';
+import { animeRank, animeWorks, seriesWorks, type AnimeFull } from '../../lib/anime';
+import { jpDate, today } from '../../lib/data';
+
+export function getStaticPaths() {
+  return animeWorks.map((work) => ({ params: { cid: work.cid }, props: { work } }));
+}
+const { work } = Astro.props as { work: AnimeFull };
+const upcoming = work.date > today;
+const dvd = work.kind === 'dvd';
+const maker = work.authors.map((a) => a.name).join('・');
+const episodes = seriesWorks(work);
+const episodeNo = episodes.findIndex((other) => other.cid === work.cid) + 1;
+const makerIds = new Set(work.authors.map((a) => a.id));
+const sameMaker = animeWorks.filter((other) => other.cid !== work.cid && !episodes.includes(other) && other.authors.some((a) => makerIds.has(a.id))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+const rank = animeRank.filter((other) => other.cid !== work.cid).slice(0, 8);
+const short = (text: string, n = 40) => (text.length > n ? `${text.slice(0, n)}…` : text);
+const off = work.listPrice && work.price && work.listPrice > work.price ? Math.round((1 - work.price / work.listPrice) * 100) : 0;
+const days = Math.round((Date.parse(`${work.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+const hero = work.large ?? work.image;
+const title = `${work.title}｜${[maker, work.minutes && `${work.minutes}分`].filter(Boolean).join('・')}（エロアニメ${dvd ? '・DVD' : ''}・FANZA）`;
+const description = `『${short(work.title, 50)}』${maker ? `（${maker}）` : ''}は${jpDate(work.date)}${upcoming ? '発売予定' : dvd ? '発売' : '配信開始'}のエロアニメ${work.minutes ? `・${work.minutes}分` : ''}${work.price ? `・${work.price.toLocaleString('ja-JP')}円〜` : ''}${off ? `（${off}%OFF）` : ''}。${work.genres.slice(0, 5).join('・')}。${episodes.length ? `シリーズ全${episodes.length}本${episodeNo ? `の${episodeNo}本目` : ''}。` : ''}${work.movie ? 'FANZA公式のサンプル動画あり。' : ''}`;
+const ld = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'Movie',
+  name: work.title,
+  image: hero,
+  dateCreated: work.date,
+  ...(maker ? { productionCompany: work.authors.map((a) => ({ '@type': 'Organization', name: a.name })) } : {}),
+  ...(work.minutes ? { duration: `PT${work.minutes}M` } : {}),
+  ...(work.reviewCount && work.reviewAverage ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: work.reviewAverage.toFixed(2), reviewCount: work.reviewCount, bestRating: 5, worstRating: 1 } } : {}),
+});
+const crumbs = [{ name: 'エロアニメ', path: '/anime' }, ...(upcoming ? [{ name: '発売日カレンダー', path: '/anime/calendar' }] : []), { name: short(work.title, 24) }];
+const cta = upcoming ? 'FANZAで予約する' : dvd ? 'FANZAで買う（DVD）' : 'FANZAで見る';
+const priceLabel = work.price ? `${work.price.toLocaleString('ja-JP')}円〜${off ? `（${off}%OFF）` : ''}` : 'FANZA';
+// サンプル画像のモーダル用（Base.astro の共通モーダル）：pics.dmm の URL のまま
+const sampleAttrs = { 'data-sample-src': work.movie ?? '', 'data-sample-images': work.samples.join(' '), 'data-sample-title': work.title, 'data-sample-href': work.url, 'data-sample-cta': `${cta}（${priceLabel}）`, 'data-placement': 'anime_hero' };
+---
+<Base title={title} description={description} crumbs={crumbs} image={hero}>
+  <script type="application/ld+json" set:html={ld} />
+  <article class="comic">
+    <h1 class="page-title">{work.title}</h1>
+    <p class="page-lead">{maker && <>{maker}・</>}{jpDate(work.date)}{upcoming ? `発売予定${days <= 7 ? `（あと${days}日）` : ''}` : dvd ? '発売' : '配信開始'}{work.minutes && <>・{work.minutes}分</>}{episodes.length > 0 && episodeNo > 0 && <>・シリーズ{episodeNo}/{episodes.length}本目</>}</p>
+    <div class="anime-hero">
+      <a class:list={["anime-hero__cover", { "anime-hero__cover--small": !work.large }]} href={work.url} target="_blank" rel="sponsored nofollow noopener"><img src={hero} alt={work.title} width="800" height="538" fetchpriority="high" /></a>
+      <div class="work-hero__actions">
+        {(work.movie || work.samples.length > 0) && !upcoming && <button type="button" class="work-hero__play" {...sampleAttrs}>{work.movie ? '▶ サンプル動画' : 'サンプル画像'}<small>無料・FANZA公式</small></button>}
+        <a class="work-hero__cta" href={work.url} target="_blank" rel="sponsored nofollow noopener">{cta}<small>{priceLabel}</small></a>
+      </div>
+    </div>
+    {work.samples.length > 0 && (
+      <section class="section">
+        <h2>サンプル画像（{work.samples.length}枚）</h2>
+        <div class="anime-samples">{work.samples.map((src, index) => <a href={work.url} target="_blank" rel="sponsored nofollow noopener"><img src={src} alt={`${short(work.title, 30)} サンプル${index + 1}`} loading="lazy" decoding="async" width="560" height="315" /></a>)}</div>
+      </section>
+    )}
+    {episodes.length > 0 && (
+      <section class="section">
+        <h2>{work.series!.name}の全{episodes.length}本（発売順）</h2>
+        <BookGrid books={episodes} seriesLinks={false} />
+      </section>
+    )}
+    <h2>作品情報</h2>
+    <div class="table-scroll">
+      <table class="facts">
+        <tbody>
+          <tr><th>作品名</th><td>{work.title}</td></tr>
+          {maker && <tr><th>メーカー</th><td>{maker}</td></tr>}
+          <tr><th>{upcoming ? '発売予定日' : dvd ? '発売日' : '配信開始日'}</th><td>{jpDate(work.date)}</td></tr>
+          <tr><th>形</th><td>{dvd ? 'DVD・Blu-ray（FANZA通販）' : '動画（FANZA動画・ダウンロード／ストリーミング）'}</td></tr>
+          {work.minutes && <tr><th>収録時間</th><td>{work.minutes}分</td></tr>}
+          {work.price && <tr><th>価格</th><td>{work.price.toLocaleString('ja-JP')}円〜{off ? `（定価${work.listPrice!.toLocaleString('ja-JP')}円から${off}%OFF）` : ''}（FANZA）</td></tr>}
+          {work.series && <tr><th>シリーズ</th><td>{work.series.name}</td></tr>}
+          {work.genres.length > 0 && <tr><th>ジャンル</th><td><div class="chips">{work.genres.map((name) => <span>{name}</span>)}</div></td></tr>}
+          {work.reviewCount > 0 && work.reviewAverage !== undefined && <tr><th>レビュー</th><td>★{work.reviewAverage.toFixed(2)}（{work.reviewCount}件・FANZA）</td></tr>}
+          <tr><th>品番</th><td>{work.cid}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    {sameMaker.length > 0 && (
+      <section class="section">
+        <h2>{work.authors[0].name}のほかのエロアニメ</h2>
+        <BookGrid books={sameMaker} seriesLinks={false} />
+      </section>
+    )}
+    <section class="section">
+      <h2>エロアニメの売れ筋</h2>
+      <BookGrid books={rank} ranked seriesLinks={false} />
+      <p><a href="/anime">エロアニメの新作一覧</a>・<a href="/anime/calendar">発売日カレンダー</a></p>
+    </section>
+  </article>
+</Base>
+<style>
+  .chips span { padding: 1px 4px; color: var(--sub); font-size: 13px; }
+  .anime-hero { display: grid; grid-template-columns: minmax(0, 560px) 1fr; gap: 16px; align-items: start; margin: 8px 0 14px; }
+  .anime-hero__cover img { width: 100%; height: auto; border-radius: 6px; }
+  .anime-hero__cover--small { display: block; max-width: 220px; }
+  .anime-samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 8px; }
+  .anime-samples a { min-width: 0; }
+  .anime-samples img { width: 100%; height: auto; border-radius: 4px; display: block; }
+  @media (max-width: 700px) { .anime-hero { grid-template-columns: 1fr; } .anime-samples { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

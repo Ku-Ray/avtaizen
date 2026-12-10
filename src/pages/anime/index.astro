@@ -4,12 +4,12 @@
 import Base from '../../layouts/Base.astro';
 import BookGrid from '../../components/BookGrid.astro';
 import { animeRank, animeReleased, animeUpcoming, groupBy, monthKey, monthLabel } from '../../lib/anime';
-import { today } from '../../lib/data';
+import { q, today } from '../../lib/data';
 
 const months = groupBy(animeReleased, (work) => monthKey(work.date));
 const now = monthLabel(monthKey(today));
 ---
-<Base title={`エロアニメ新作一覧【${now}】発売日順｜配信の新作${animeReleased.length}本と発売予定（FANZA）`} description={`エロアニメの新作を発売日順に。FANZA動画で配信が始まった新作を月ごとに、売れ筋と発売予定（DVD・Blu-ray ${animeUpcoming.length}本）も。${animeReleased.slice(0, 2).map((w) => `『${w.title.slice(0, 20)}』`).join('')}など。毎日更新。`} crumbs={[{ name: 'エロアニメ' }]} image={animeReleased[0]?.image}>
+<Base title={`エロアニメ新作一覧【${now}】発売日順｜配信の新作${animeReleased.length}本と発売予定（FANZA）`} description={`エロアニメの新作を発売日順に。FANZA動画で配信が始まった新作を月ごとに、売れ筋と発売予定（DVD・Blu-ray ${animeUpcoming.length}本）も。${animeReleased.slice(0, 2).map((w) => q(w.title, 20)).join('')}など。毎日更新。`} crumbs={[{ name: 'エロアニメ' }]} image={animeReleased[0]?.image}>
   <h1 class="page-title">エロアニメ新作一覧（発売日順）</h1>
   <p class="page-lead">FANZA動画で配信が始まったエロアニメを新しい順に。これから出る作品は<a href="/anime/calendar">発売日カレンダー</a></p>
   {animeUpcoming.length > 0 && (

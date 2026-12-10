@@ -49,8 +49,17 @@ const crumbs = [{ name: '同人', path: '/doujin' }, ...(book.ad ? [{ name: '広
       <section class="section">
         <h2>サンプル画像（{book.samples.length}枚）</h2>
         <div class="doujin-samples">
-          {book.samples.map((src, index) => <a href={book.url} target="_blank" rel="sponsored nofollow noopener"><img src={src} alt={`${short(book.title, 30)} サンプル${index + 1}`} loading="lazy" decoding="async" width="560" height="800" /></a>)}
+          {book.samples.slice(0, 4).map((src, index) => <a href={book.url} target="_blank" rel="sponsored nofollow noopener"><img src={src} alt={`${short(book.title, 30)} サンプル${index + 1}`} loading="lazy" decoding="async" width="560" height="800" /></a>)}
         </div>
+        {book.samples.length > 4 && (
+          <>
+            {/* 気持ちが上がる途中（4枚目の後）にも「続き」を置く（12-10 行動経済学レビュー B2） */}
+            <p class="doujin-samples__more"><a class="work-hero__cta" href={book.url} target="_blank" rel="sponsored nofollow noopener">この続きをFANZAで読む<small>{book.price ? `${book.price.toLocaleString('ja-JP')}円${discount ? `（${discount}%OFF）` : ''}` : 'FANZA同人'}</small></a></p>
+            <div class="doujin-samples">
+              {book.samples.slice(4).map((src, index) => <a href={book.url} target="_blank" rel="sponsored nofollow noopener"><img src={src} alt={`${short(book.title, 30)} サンプル${index + 5}`} loading="lazy" decoding="async" width="560" height="800" /></a>)}
+            </div>
+          </>
+        )}
         <p class="doujin-samples__more"><a class="work-hero__cta" href={book.url} target="_blank" rel="sponsored nofollow noopener">続きはFANZAで<small>{book.pages ? `全${book.pages}ページ` : 'FANZA同人'}</small></a></p>
       </section>
     )}
@@ -91,6 +100,6 @@ const crumbs = [{ name: '同人', path: '/doujin' }, ...(book.ad ? [{ name: '広
   .doujin-samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); gap: 8px; }
   .doujin-samples a { min-width: 0; }
   .doujin-samples img { width: 100%; max-width: 100%; height: auto; border-radius: 4px; display: block; }
-  .doujin-samples__more { margin-top: 12px; max-width: 360px; }
+  .doujin-samples__more { margin: 12px 0; max-width: 360px; }
   @media (max-width: 600px) { .comic-hero { grid-template-columns: 1fr; } .doujin-samples { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

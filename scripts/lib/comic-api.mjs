@@ -32,6 +32,7 @@ export const normalizeBook = (item) => ({
   date: item.date?.slice(0, 10),
   pages: Number(item.volume) || undefined,
   price: Number(String(item.prices?.price ?? '').replace(/\D/g, '')) || undefined,
+  listPrice: Number(String(item.prices?.list_price ?? '').replace(/\D/g, '')) || undefined,
   authors: real(item.iteminfo?.author),
   series: real(item.iteminfo?.series)[0],
   genres: real(item.iteminfo?.genre).map((genre) => genre.name),

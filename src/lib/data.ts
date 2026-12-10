@@ -188,3 +188,6 @@ export const pageList = (list: Work[], max: number) => {
   const pages = Math.min(max, Math.ceil(list.length / PER_PAGE));
   return Array.from({ length: pages }, (_, index) => ({ page: index + 1, items: list.slice(index * PER_PAGE, (index + 1) * PER_PAGE), pages }));
 };
+
+// 説明文に作品名を入れるとき：長ければ … を付けてから『』を閉じる（途中で切れて見えないように）
+export const q = (title: string, n = 24) => `『${title.length > n ? `${title.slice(0, n).trim()}…` : title}』`;
