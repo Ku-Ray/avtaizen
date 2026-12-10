@@ -2,11 +2,14 @@
 // 同人のエロ漫画の入口：広告で見たエロ漫画・売れ筋100・新作。文は API のデータだけ
 import Base from '../../layouts/Base.astro';
 import BookGrid from '../../components/BookGrid.astro';
+import PickTrio from '../../components/PickTrio.astro';
+import { withRank } from '../../lib/picks';
 import { doujinAd, doujinFresh, doujinRank } from '../../lib/doujin';
 ---
 <Base title="同人のエロ漫画 売れ筋ランキング・新作・広告で見た作品（FANZA同人）" description={`FANZA同人のエロ漫画を売れ筋${doujinRank.length}位まで・新作・広告で見た作品${doujinAd.length}本で一覧。表紙とサンプル画像つき・毎日更新。`} crumbs={[{ name: '同人' }]} image={doujinRank[0]?.image}>
   <h1 class="page-title">同人のエロ漫画（FANZA同人）</h1>
   <p class="page-lead">売れ筋・新作・広告で見た作品。題を押すとサンプル画像、表紙とボタンはFANZA</p>
+  <PickTrio rank={doujinRank} pool={doujinFresh} heading="迷ったらこの3本（同人）" />
   <section class="section">
     <h2><a href="/doujin/koukoku">広告で見たエロ漫画</a></h2>
     <BookGrid books={doujinAd.slice(0, 8)} eager={4} cta="続きを読む" />
@@ -18,7 +21,7 @@ import { doujinAd, doujinFresh, doujinRank } from '../../lib/doujin';
   </section>
   <section class="section">
     <h2>新しく出た同人のエロ漫画</h2>
-    <BookGrid books={doujinFresh} />
+    <BookGrid books={withRank(doujinFresh, doujinRank)} />
   </section>
   <p><a href="/comic">エロ漫画（FANZAブックス）</a>・<a href="/comic/ranking">エロ漫画ランキング</a></p>
 </Base>

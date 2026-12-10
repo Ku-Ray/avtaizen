@@ -4,7 +4,7 @@
 import Base from '../../../layouts/Base.astro';
 import BookGrid from '../../../components/BookGrid.astro';
 import { comicGenres, comicSeries, type ComicSeries } from '../../../lib/comic';
-import { jpDate } from '../../../lib/data';
+import { jpDate, today } from '../../../lib/data';
 
 export function getStaticPaths() {
   return comicSeries.map((series) => ({ params: { id: series.id }, props: { series } }));
@@ -19,7 +19,11 @@ const genres = comicGenres.filter((genre) => genreNames.has(genre.name));
 const newest = unit === '話' ? '最新話' : unit === '号' ? '最新号' : '最新刊';
 const short = (text: string, n = 40) => (text.length > n ? `${text.slice(0, n)}…` : text);
 const nextText = next ? `次は${jpDate(next.date)}発売予定` : latest ? `${newest}は${jpDate(latest.date)}発売` : '';
-const title = `${name}の${newest}・発売日｜全${total}${unit}の一覧（${nextText}）`;
+// 12-10 点検 S4：最新刊から5年以上たったシリーズは「最新刊・発売日」でなく「全◯巻の一覧（完結）」（続きを探す人への答えを題で）。2冊だけで古いものは noindex（薄いページを増やさない）
+const fiveYearsAgo = `${Number(today.slice(0, 4)) - 5}${today.slice(4)}`;
+const finished = !next && !!latest && latest.date < fiveYearsAgo;
+const thin = finished && books.length <= 2;
+const title = finished ? `${name}の全${total}${unit}の一覧｜${newest}は${jpDate(latest!.date)}発売（完結・まとめて読む）` : `${name}の${newest}・発売日｜全${total}${unit}の一覧（${nextText}）`;
 const description = `FANZAブックスの『${name}』${authors.length ? `（${authors.map((a) => a.name).join('・')}）` : ''}全${total}${unit}を新しい順に一覧。${latest ? `${newest}は『${short(latest.title, 30)}』（${jpDate(latest.date)}発売）。` : ''}${next ? `次の${unit}は${jpDate(next.date)}発売予定。` : ''}無料の試し読みつき。毎日更新。`;
 const ld = JSON.stringify({
   '@context': 'https://schema.org',
@@ -29,7 +33,7 @@ const ld = JSON.stringify({
   hasPart: books.slice(0, 20).map((book) => ({ '@type': 'Book', name: book.title, datePublished: book.date, ...(book.pages ? { numberOfPages: book.pages } : {}) })),
 });
 ---
-<Base title={title} description={description} crumbs={[{ name: 'エロ漫画', path: '/comic' }, { name: 'シリーズ', path: '/comic/series' }, { name: short(name, 24) }]} image={latest?.image ?? books[0]?.image}>
+<Base title={title} description={description} crumbs={[{ name: 'エロ漫画', path: '/comic' }, { name: 'シリーズ', path: '/comic/series' }, { name: short(name, 24) }]} image={latest?.image ?? books[0]?.image} noindex={thin}>
   <h1 class="page-title">{name}の{newest}・発売日</h1>
   <p class="page-lead">{authors.length > 0 && <>{authors.map((a) => a.name).join('・')}・</>}全{total}{unit}{books.length < total && <>（新しい{books.length}{unit}を表示）</>}</p>
   <p class="answer-box answer-box--top">

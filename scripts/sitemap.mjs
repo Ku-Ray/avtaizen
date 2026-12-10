@@ -30,7 +30,16 @@ for (const work of data.works) {
   const kind = work.date > today ? 'works-upcoming' : work.date >= newSince ? 'works-new' : 'works';
   workInfo.set(`/works/${slugs[work.cid] ?? work.cid}`, { kind, lastmod: dates.sort().at(-1) });
 }
-const groups = { 'works-upcoming': [], 'works-new': [], works: [], actress: [], list: [] };
+// ジャンル拡大（漫画・同人・アニメ・12-10 点検 S5）：別のファイルにして GSC で読み込み数を分けて見る。作品ページの lastmod＝最初に載せた日か発売日の新しい方、一覧は毎日変わるので今日
+const genreInfo = new Map();
+for (const [prefix, file] of [['/comic/', 'data/comic_books.json'], ['/doujin/', 'data/doujin_books.json'], ['/anime/', 'data/anime_works.json']]) {
+  if (SAMPLE || !existsSync(file)) continue;
+  for (const item of Object.values(JSON.parse(readFileSync(file, 'utf8')))) {
+    genreInfo.set(`${prefix}${item.cid}`, [item.firstSeen, item.date <= today ? item.date : undefined].filter(Boolean).sort().at(-1));
+  }
+}
+const isGenre = (path) => /^\/(comic|doujin|anime)(\/|$)/.test(path);
+const groups = { 'works-upcoming': [], 'works-new': [], works: [], actress: [], genre: [], list: [] };
 const errors = [];
 for (const file of htmlFiles('dist')) {
   const path = pathOf(file);
@@ -41,6 +50,7 @@ for (const file of htmlFiles('dist')) {
   if (canonical !== `${HOST}${path}`) { errors.push(`${path} canonical=${canonical}`); continue; }
   const info = workInfo.get(path);
   if (path.startsWith('/works/') && !info) { errors.push(`${path} データに無い作品`); continue; }
+  if (!info && isGenre(path)) { groups.genre.push({ loc: `${HOST}${path}`, lastmod: genreInfo.get(path) ?? (/\/series\/\d/.test(path) ? undefined : today) }); continue; }
   groups[info ? info.kind : path.startsWith('/actress/') ? 'actress' : 'list'].push({ loc: `${HOST}${path}`, lastmod: info?.lastmod });
 }
 for (const old of readdirSync('dist').filter((name) => /^sitemap.*\.xml$/.test(name))) rmSync(`dist/${old}`);

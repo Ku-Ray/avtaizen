@@ -3,10 +3,16 @@
 // 実SERP（12-10）：1位 FANZA 公式の一覧・ほかはまとめブログ（pan-pan・otalab・風俗部）。表紙とサンプル画像で「あの広告の漫画」を見つけられる一覧にする。文は API のデータだけ
 import Base from '../../layouts/Base.astro';
 import BookGrid from '../../components/BookGrid.astro';
+import PickTrio from '../../components/PickTrio.astro';
+import { withRank } from '../../lib/picks';
 import { doujinAd, doujinAdNew, doujinUpdatedAt } from '../../lib/doujin';
 import { jpDate, q } from '../../lib/data';
 
 const updated = doujinUpdatedAt ? jpDate(new Date(Date.parse(doujinUpdatedAt) + 9 * 3_600_000).toISOString().slice(0, 10)) : '';
+// 絞り込み（B5：題は覚えていなくても設定は覚えている＝再認）：3本以上・全体の8割未満に出るジャンルを多い順に12個
+const counts = new Map<string, number>();
+for (const book of doujinAd) for (const name of book.genres) counts.set(name, (counts.get(name) ?? 0) + 1);
+const filters = [...counts.entries()].filter(([name, n]) => n >= 3 && n < doujinAd.length * 0.8 && !/専売|独占|コミケ|総集編/.test(name)).sort((a, b) => b[1] - a[1]).slice(0, 12);
 const sale = doujinAd.filter((book) => book.listPrice && book.price && book.price < book.listPrice);
 const ld = JSON.stringify({
   '@context': 'https://schema.org',
@@ -19,15 +25,31 @@ const ld = JSON.stringify({
   <script type="application/ld+json" set:html={ld} />
   <h1 class="page-title">広告で見たエロ漫画の一覧</h1>
   <p class="page-lead">FANZA同人で「広告掲載作品」になっている漫画{doujinAd.length}本を売れ筋順に。表紙で「あの広告の漫画」を探して、題を押すとサンプル画像{updated && <>（{updated}更新）</>}</p>
+  <PickTrio rank={doujinAd} pool={doujinAd} heading="迷ったらこの3本（広告の漫画）" cta="続きを読む" />
   {doujinAdNew.length > 0 && (
     <section class="section">
       <h2>最近出た広告の漫画</h2>
-      <BookGrid books={doujinAdNew.slice(0, 12)} eager={4} cta="続きを読む" />
+      <BookGrid books={withRank(doujinAdNew.slice(0, 12), doujinAd)} eager={4} cta="続きを読む" />
     </section>
   )}
   <section class="section">
     <h2>広告のエロ漫画 売れ筋順（全{doujinAd.length}本）</h2>
-    <BookGrid books={doujinAd} ranked cta="続きを読む" />
+    {filters.length > 0 && (
+      <div class="chips ad-filter" role="group" aria-label="設定で絞り込む">
+        <button type="button" data-ad-filter="" aria-pressed="true">すべて</button>
+        {filters.map(([name, n]) => <button type="button" data-ad-filter={name} aria-pressed="false">{name}（{n}）</button>)}
+      </div>
+    )}
+    <div id="ad-list"><BookGrid books={doujinAd} ranked cta="続きを読む" tags /></div>
+    <script is:inline>
+      document.querySelectorAll('[data-ad-filter]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          var tag = button.getAttribute('data-ad-filter');
+          document.querySelectorAll('[data-ad-filter]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === button)); });
+          document.querySelectorAll('#ad-list [data-tags]').forEach(function (card) { card.hidden = !!tag && ('|' + card.getAttribute('data-tags') + '|').indexOf('|' + tag + '|') < 0; });
+        });
+      });
+    </script>
   </section>
   {sale.length > 0 && (
     <section class="section">
@@ -37,3 +59,8 @@ const ld = JSON.stringify({
   )}
   <p><a href="/doujin">同人のエロ漫画 売れ筋・新作</a>・<a href="/comic">エロ漫画（FANZAブックス）</a>・<a href="/comic/ranking">エロ漫画ランキング</a></p>
 </Base>
+<style>
+  .ad-filter { margin: 0 0 12px; }
+  .ad-filter button { cursor: pointer; border: 1px solid var(--line, #ddd); background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+  .ad-filter button[aria-pressed='true'] { background: #1b171e; color: #fff; border-color: #1b171e; }
+</style>

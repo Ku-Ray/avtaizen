@@ -5,6 +5,7 @@ import Base from '../../layouts/Base.astro';
 import BookGrid from '../../components/BookGrid.astro';
 import { doujinAd, doujinBooks, doujinRank, type DoujinBook } from '../../lib/doujin';
 import { jpDate, today } from '../../lib/data';
+import { comicGenres } from '../../lib/comic';
 
 export function getStaticPaths() {
   return doujinBooks.map((book) => ({ params: { cid: book.cid }, props: { book } }));
@@ -72,7 +73,7 @@ const crumbs = [{ name: '同人', path: '/doujin' }, ...(book.ad ? [{ name: '広
           <tr><th>{upcoming ? '発売予定日' : '発売日'}</th><td>{jpDate(book.date)}</td></tr>
           {book.pages && <tr><th>ページ数</th><td>{book.pages}ページ</td></tr>}
           {book.price && <tr><th>価格</th><td>{book.price.toLocaleString('ja-JP')}円{discount ? `（定価${book.listPrice!.toLocaleString('ja-JP')}円から${discount}%オフ）` : ''}（FANZA）</td></tr>}
-          {book.genres.length > 0 && <tr><th>ジャンル</th><td><div class="chips">{book.genres.map((name) => <span>{name}</span>)}</div></td></tr>}
+          {book.genres.length > 0 && <tr><th>ジャンル</th><td><div class="chips">{book.genres.map((name) => { const g = comicGenres.find((x) => x.name === name); return g ? <a href={`/comic/genre/${g.slug}`}>{name}</a> : <span>{name}</span>; })}</div></td></tr>}
           {book.reviewCount > 0 && book.reviewAverage !== undefined && <tr><th>レビュー</th><td>★{book.reviewAverage.toFixed(2)}（{book.reviewCount}件・FANZA）</td></tr>}
           <tr><th>品番</th><td>{book.cid}</td></tr>
         </tbody>
