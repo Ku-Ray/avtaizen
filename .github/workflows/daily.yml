@@ -81,6 +81,13 @@ jobs:
         env:
           DMM_API_ID: ${{ secrets.DMM_API_ID }}
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
+      - name: エロアニメ（DVD の発売予定・配信の新作・売れ筋・約10リクエスト・失敗しても止めない）
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node scripts/anime.mjs
+        env:
+          DMM_API_ID: ${{ secrets.DMM_API_ID }}
+          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
       - name: Search Console の数字を保存（ログには出さない・失敗しても公開は続ける）
         continue-on-error: true
         run: |

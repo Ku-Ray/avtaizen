@@ -1,0 +1,44 @@
+---
+// エロアニメの発売日カレンダー：DVD・Blu-ray の発売予定（API の配信は発売前が出ない）＋今月の配信開始。狙う語「エロアニメ 発売日」「エロアニメ 発売予定」
+// 実SERP（12-10）：げっちゅ屋の月別・FANZA の DVD カレンダー・ブログ。無料動画サイトの名前・リンクは出さない。文は API のデータだけ
+import Base from '../../layouts/Base.astro';
+import BookGrid from '../../components/BookGrid.astro';
+import { animeReleased, animeUpcoming, groupBy, monthKey, monthLabel } from '../../lib/anime';
+import { jpDate, today, weekday } from '../../lib/data';
+
+const thisMonth = monthKey(today);
+const releasedThisMonth = animeReleased.filter((work) => monthKey(work.date) === thisMonth);
+const months = groupBy(animeUpcoming, (work) => monthKey(work.date));
+const lastMonth = months.length ? months[months.length - 1][0] : thisMonth;
+const span = lastMonth === thisMonth ? monthLabel(thisMonth) : `${monthLabel(thisMonth)}〜${monthLabel(lastMonth)}`;
+const next = animeUpcoming[0];
+const ld = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `エロアニメ発売日カレンダー（${span}）`,
+  itemListElement: animeUpcoming.slice(0, 30).map((work, index) => ({ '@type': 'ListItem', position: index + 1, name: `${work.date} ${work.title}`, url: 'https://avtaizen.com/anime/calendar' })),
+});
+---
+<Base title={`エロアニメ発売日カレンダー【${span}】発売予定${animeUpcoming.length}本の一覧（DVD・Blu-ray・配信）`} description={`エロアニメの発売予定を発売日順に。${span}の${animeUpcoming.length}本${next ? `（次は${jpDate(next.date)}『${next.title.slice(0, 24)}』）` : ''}と、今月FANZAで配信が始まった新作。毎日更新。`} crumbs={[{ name: 'エロアニメ', path: '/anime' }, { name: '発売日カレンダー' }]} image={animeUpcoming[0]?.image}>
+  <script type="application/ld+json" set:html={ld} />
+  <h1 class="page-title">エロアニメ発売日カレンダー</h1>
+  <p class="page-lead">{span}の発売予定（DVD・Blu-ray）{animeUpcoming.length}本を発売日順に。配信（FANZA動画）は発売日に始まるものが多く、予約はDVD・Blu-rayだけ</p>
+  {months.length > 0 && <nav class="chips">{months.map(([key, list]) => <a href={`#m-${key}`}>{monthLabel(key)}（{list.length}本）</a>)}<a href="#released">今月の配信開始</a></nav>}
+  {months.map(([key, list]) => (
+    <section class="section" id={`m-${key}`}>
+      <h2>{monthLabel(key)}発売のエロアニメ（{list.length}本）</h2>
+      <p class="cal-days">{groupBy(list, (work) => work.date).map(([date, works]) => <span>{jpDate(date).replace(/^\d+年/, '')}（{weekday(date)}）{works.length}本</span>)}</p>
+      <BookGrid books={list} seriesLinks={false} eager={key === months[0][0] ? 5 : 0} />
+    </section>
+  ))}
+  {releasedThisMonth.length > 0 && (
+    <section class="section" id="released">
+      <h2>{monthLabel(thisMonth)}にFANZAで配信が始まったエロアニメ（{releasedThisMonth.length}本）</h2>
+      <BookGrid books={releasedThisMonth} seriesLinks={false} />
+    </section>
+  )}
+  <p><a href="/anime">エロアニメの新作一覧（配信・発売日順）</a>・<a href="/comic">エロ漫画</a>・<a href="/doujin">同人</a></p>
+</Base>
+<style>
+  .cal-days { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 12px; font-size: 14px; color: var(--sub); }
+</style>
