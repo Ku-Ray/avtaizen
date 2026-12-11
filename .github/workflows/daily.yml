@@ -1,4 +1,5 @@
-# 毎朝 作品データを更新して公開する（AV大全）。daily も全件を取る（価格の記録を全作品で毎日つけるため）
+# 毎朝 作品データを取得して保管する（AV大全の取得。12-11 から公開はしない＝avtaizen.com の公開ページは AV番付の公開と同時に外した）
+# 保管したデータ（avtaizen-data）は AV番付（Ku-Ray/avbanzuke の daily.yml）が使う。daily も全件を取る（人気順と価格の記録を全作品で毎日つけるため）
 # data/ はリポジトリに入れず、サーバーの公開フォルダの外（~/avtaizen-data）に置く（DMM API 規約 第9条1項(8)）
 # Secrets：DMM_API_ID / DMM_AFFILIATE_ID / GSC_KEY（Search Console 読み取り）/ DEPLOY_SSH_KEY / DEPLOY_REMOTE（user@host）/ DEPLOY_HOST
 # 定時：サーバーの cron が workflow_dispatch で起こす（ops/README.md）。Mac は基本閉じている
@@ -16,7 +17,6 @@ jobs:
     timeout-minutes: 180
     env:
       REMOTE: ${{ secrets.DEPLOY_REMOTE }}
-      DOCROOT: public_html/avtaizen.com
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -53,41 +53,6 @@ jobs:
         env:
           DMM_API_ID: ${{ secrets.DMM_API_ID }}
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
-      - name: 女優の写真集（FANZA ブックス・毎日は直近60日、7日おきに全部・失敗しても止めない）
-        continue-on-error: true
-        timeout-minutes: 50
-        run: node scripts/photos.mjs
-        env:
-          DMM_API_ID: ${{ secrets.DMM_API_ID }}
-          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
-      - name: 漫画のジャンル一覧（FANZA ブックス・約60〜180リクエスト・失敗しても止めない）
-        continue-on-error: true
-        timeout-minutes: 15
-        run: node scripts/comic.mjs
-        env:
-          DMM_API_ID: ${{ secrets.DMM_API_ID }}
-          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
-      - name: 漫画のシリーズ（巻の一覧・次の巻の発売日・1回25分まで・失敗しても止めない）
-        continue-on-error: true
-        timeout-minutes: 30
-        run: node scripts/comic_series.mjs
-        env:
-          DMM_API_ID: ${{ secrets.DMM_API_ID }}
-          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
-      - name: 同人の漫画（広告掲載作品・売れ筋・新作・約10リクエスト・失敗しても止めない）
-        continue-on-error: true
-        timeout-minutes: 10
-        run: node scripts/doujin.mjs
-        env:
-          DMM_API_ID: ${{ secrets.DMM_API_ID }}
-          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
-      - name: エロアニメ（DVD の発売予定・配信の新作・売れ筋・約10リクエスト・失敗しても止めない）
-        continue-on-error: true
-        timeout-minutes: 10
-        run: node scripts/anime.mjs
-        env:
-          DMM_API_ID: ${{ secrets.DMM_API_ID }}
-          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
       - name: Search Console の数字を保存（ログには出さない・失敗しても公開は続ける）
         continue-on-error: true
         run: |
@@ -101,9 +66,3 @@ jobs:
           rsync -az --delete $EX -e "ssh -i ~/.ssh/id_deploy" data/ "$REMOTE:avtaizen-data/"
       - name: フォームの「名前の削除」の依頼を取得（無ければ空・ログに中身を出さない）
         run: rsync -az -e "ssh -i ~/.ssh/id_deploy" "$REMOTE:avtaizen-contact/remove.txt" data/identify_remove.txt || touch data/identify_remove.txt
-      - run: npm run build
-      - name: 公開
-        run: rsync -azc --delete --exclude cgi-bin --exclude .well-known -e "ssh -i ~/.ssh/id_deploy" dist/ "$REMOTE:$DOCROOT/"
-      - name: IndexNow（前日からの変更を Bing などに知らせる・失敗しても止めない）
-        continue-on-error: true
-        run: node scripts/indexnow.mjs
