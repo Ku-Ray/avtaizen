@@ -2,7 +2,7 @@
 // 月別の新人デビュー：FANZA の「デビュー作品」のジャンルで、その女優の記録上いちばん古い出演作のもの（単体）
 // 人数・メーカー別・前月比・その後の出演本数と次の予約（記録から計算）
 import Base from '../../layouts/Base.astro';
-import Hero from '../../components/Hero.astro';
+import Cover from '../../components/Cover.astro';
 import Bars from '../../components/Bars.astro';
 import { debutMonths, actressById, workUrl, sampleUrl, jp, ym, num, diff, TODAY, type DebutMonth } from '../../lib/kiroku';
 
@@ -27,6 +27,11 @@ const description = `${ym(m.month)}にFANZAでデビュー作が${future ? '発�
   <h1>{ym(m.month)} AVデビューした新人 {m.count}人</h1>
   <p class="lead">FANZA の「デビュー作品」で、その女優の記録上いちばん古い出演作のもの（単体作品）を数えています（{jp(TODAY)} 時点{future ? '・発売前の予約を含む' : ''}）。</p>
 
+  <div class="covers">
+    {m.rows.filter((r) => !r.school).map((r) => <Cover work={r} link={linked.has(r.cid)} label={r.cid === hero?.cid ? '人気1位' : undefined} sub={`${r.actress.name}${r.actress.height ? `（${r.actress.height}cm${r.actress.cup ? `・${r.actress.cup}` : ''}）` : ''}`} />)}
+  </div>
+
+  <h2>この月の記録</h2>
   <dl class="facts">
     <div class="is-key"><dt>デビューした人数</dt><dd>{m.count}人</dd></div>
     <div><dt>前の月から</dt><dd style="font-size:15px">{m.prev != null ? diff(m.count, m.prev) : '－'}</dd></div>
@@ -36,7 +41,6 @@ const description = `${ym(m.month)}にFANZAでデビュー作が${future ? '発�
     {!future && <div><dt>2本目以降が出ている・予約あり</dt><dd>{withMore}人<small>（{Math.round((withMore / m.count) * 100)}%）</small></dd></div>}
   </dl>
 
-  {hero && <Hero work={hero} label={`${ym(m.month)}のデビューで人気がいちばん上（FANZA の人気順）`} facts={[`${hero.actress.name}・${hero.maker}`, hero.after > 0 ? `デビュー後の出演 ${hero.after}本` : hero.nextDate ? `次の作品 ${jp(hero.nextDate)}` : ''].filter(Boolean)} />}
 
   <h2>月ごとのデビュー人数</h2>
   <Bars caption="月ごとの新人デビューの人数（記録の月だけ・濃い色がこの月）" unit="人" bars={debutMonths.map((x) => ({ label: `${Number(x.month.slice(5))}月`, value: x.count, on: x.month === m.month, future: x.month > TODAY.slice(0, 7) }))} />
@@ -49,7 +53,7 @@ const description = `${ym(m.month)}にFANZAでデビュー作が${future ? '発�
     </table>
   </div>
 
-  <h2>デビュー作の一覧（発売日順）</h2>
+  <h2>デビューの後（出演本数・次の作品）</h2>
   <div class="table-wrap">
     <table class="debut">
       <thead><tr><th>発売日</th><th>女優・メーカー</th><th class="n">その後</th><th></th></tr></thead>

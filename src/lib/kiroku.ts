@@ -7,7 +7,7 @@ export interface Row {
   cid: string; title: string; date: string; maker: string; label: string;
   actresses: { id: string; name: string }[]; directors: string[];
   image?: string; thumb?: string; movie?: string; price?: number; listPrice?: number; sale?: string;
-  subscription: boolean; star: number | null; reviews: number; rank: number | null; minutes: number | null; vr: boolean; comp: boolean; school?: boolean; ord?: number;
+  subscription: boolean; star: number | null; reviews: number; rank: number | null; minutes: number | null; vr: boolean; comp: boolean; school?: boolean; ord?: number; samples?: string[];
 }
 export interface Counted { name: string; n: number; id?: string }
 export interface Series {
@@ -16,14 +16,14 @@ export interface Series {
   spanDays: number; gapAvg: number | null; gapMax: number | null; sinceLast: number | null;
   byYear: { year: string; n: number }[]; actressCount: number; actresses: Counted[]; noActress: number;
   directorCount: number; directors: Counted[]; makers: Counted[]; vr: number; star: { average: number; count: number } | null;
-  subscription: number; hero: Row | null; rows: Row[]; popularity: number;
+  subscription: number; hero: Row | null; picks: Row[]; rows: Row[]; popularity: number;
 }
 export interface YearRow { year: string; n: number; solo: number; makerCount: number; makers: Counted[] }
 export interface Actress {
   id: string; name: string; ruby: string; old: string[];
   profile: { height?: string; cup?: string; birthday?: string; image?: string };
   total: number; main: number; comps: number; solo: number; vr: number;
-  debut: Row; debutTagged: Row | null; first: string; last: string | null; next: Row | null; upcoming: number;
+  debut: Row; debutTagged: Row | null; first: string; last: string | null; next: Row | null; upcoming: number; nextDate: string | null;
   sinceLast: number | null; spanDays: number; byYear: YearRow[]; peak: { year: string; n: number } | null;
   eras: { maker: string; from: string; to: string; n: number; makers: number }[]; makerCount: number;
   costars: Counted[]; series: Counted[]; directors: Counted[]; star: { average: number; count: number } | null;

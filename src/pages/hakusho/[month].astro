@@ -2,7 +2,7 @@
 // 毎月の白書：その月に発売された作品の数・メーカー別・VR・新人・価格・見放題。前月比と図（検索より X の引用・被リンク用）
 import Base from '../../layouts/Base.astro';
 import Bars from '../../components/Bars.astro';
-import TlRow from '../../components/TlRow.astro';
+import Cover from '../../components/Cover.astro';
 import { hakusho, monthly, actressById, jp, ym, num, diff, TODAY, type Hakusho } from '../../lib/kiroku';
 
 export function getStaticPaths() {
@@ -57,7 +57,7 @@ const description = `${ym(h.month)}にFANZAで発売されたAVは${num(h.total)
   <ul class="chips">{h.actressTop.map((a) => <li>{actressById.has(a.id!) ? <a href={`/actress/${a.id}`}>{a.name}</a> : a.name}<span>{a.n}本</span></li>)}</ul>
 
   <h2>この月の人気上位10本（FANZA の人気順・記録時点）</h2>
-  <ul class="tl">{h.top.map((w, k) => <TlRow work={w} link ord={`${k + 1}位`} />)}</ul>
+  <div class="covers">{h.top.map((w, k) => <Cover work={w} label={`${k + 1}位`} sub={w.actresses.slice(0, 2).map((x) => x.name).join('・') || w.maker} />)}</div>
 
   <nav class="btns" style="margin-top:20px">
     {prevM && <a class="btn btn--sub" href={`/hakusho/${prevM.month}`}>← {ym(prevM.month)}</a>}

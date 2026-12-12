@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Bars from '../components/Bars.astro';
+import Cover from '../components/Cover.astro';
 import { series, actresses, debutMonths, hakusho, monthly, jp, ym, num, TODAY } from '../lib/kiroku';
 import { SITE } from '../site';
 const lastH = hakusho.at(-1)!;
@@ -10,6 +11,10 @@ const nextSeries = series.filter((s) => s.next).sort((a, b) => a.next!.localeCom
 <Base title="AV大全" description={SITE.description} pageType="top">
   <h1 style="font-size:22px">AVのシリーズと女優の記録</h1>
   <p class="lead">FANZA の作品データから、シリーズの系譜・女優の活動・新人デビュー・毎月の本数を数えて記録しています（{jp(TODAY)} 更新）。</p>
+
+  <h2 style="margin-top:20px">{ym(thisDebut.month)}にデビューした新人</h2>
+  <div class="covers">{thisDebut.rows.filter((r) => !r.school && r.date <= TODAY).slice(-8).reverse().map((r) => <Cover work={r} sub={r.actress.name} />)}</div>
+  <p><a href={`/debut/${thisDebut.month}`}>{ym(thisDebut.month)}の新人 {thisDebut.count}人を全部見る →</a></p>
 
   <h2>{ym(lastH.month)}の白書</h2>
   <dl class="facts">
@@ -21,9 +26,6 @@ const nextSeries = series.filter((s) => s.next).sort((a, b) => a.next!.localeCom
   <Bars caption="月ごとの発売本数" bars={monthly.map((x) => ({ label: `${x.month.slice(2, 4)}/${Number(x.month.slice(5))}`, value: x.total, on: x.month === lastH.month }))} />
   <p><a href={`/hakusho/${lastH.month}`}>{ym(lastH.month)}の白書を見る →</a></p>
 
-  <h2>{ym(thisDebut.month)}の新人デビュー {thisDebut.count}人</h2>
-  <ul class="chips">{thisDebut.rows.slice(0, 20).map((r) => <li>{r.actress.name}<span>{r.maker}</span></li>)}</ul>
-  <p><a href={`/debut/${thisDebut.month}`}>デビュー作の一覧 →</a></p>
 
   <h2>次の作品が予約されているシリーズ</h2>
   <ul class="idx">{nextSeries.map((s) => <li><a href={`/series/${s.id}`}><b>{s.name}</b><span>次 {jp(s.next)}・全{num(s.main)}作</span></a></li>)}</ul>

@@ -2,11 +2,10 @@
 // 女優の活動の記録：デビュー作・名義・メーカーの移り変わり・年ごとの本数（図）・記録上の最新作と次の予約・よく組む人
 // 引退は言い切らない（ブリーフ §3-2・§7）。事実だけ：「記録上の最新作」「次の予約」「最後の発売から◯日」
 import Base from '../../layouts/Base.astro';
-import Hero from '../../components/Hero.astro';
+import Cover from '../../components/Cover.astro';
 import Bars from '../../components/Bars.astro';
-import TlRow from '../../components/TlRow.astro';
 import Live from '../../components/Live.astro';
-import { actresses, actressById, seriesById, actressListUrl, jp, span, num, age, TODAY, type Actress, type Row } from '../../lib/kiroku';
+import { actresses, actressById, seriesById, actressListUrl, sampleUrl, workUrl, jp, span, num, TODAY, type Actress, type Row } from '../../lib/kiroku';
 import { existsSync } from 'node:fs';
 
 export function getStaticPaths() {
@@ -17,46 +16,67 @@ const thisYear = TODAY.slice(0, 4);
 // ヒーロー：デビューから3年以内はデビュー作、それ以外は次の予約か最新作（「◯◯ デビュー作」の語で来る人と「最新作」の語で来る人を分ける）
 const young = Date.parse(TODAY) - Date.parse(a.first) < 3 * 365.25 * 86_400_000;
 // 学校を連想させる題の作品は主役にしない（数には入っている）
-const candidates = (young ? [a.debut, a.next, a.latest] : [a.next, a.latest, a.debut]).filter((w): w is Row => !!w && !w.school);
+// 予約は発売10日前までのものだけ表紙に出す（それより先は画像が「NOW PRINTING」のことが多い）
+const soon = (w: Row | null) => (w && Date.parse(w.date) - Date.parse(TODAY) <= 10 * 86_400_000 ? w : null);
+const candidates = (young ? [a.debut, soon(a.next), a.latest] : [soon(a.next), a.latest, a.debut]).filter((w): w is Row => !!w && !w.school);
 const heroWork: Row | undefined = candidates[0];
-const heroLabel = !heroWork ? '' : heroWork.cid === a.debut.cid ? 'デビュー作（記録上いちばん古い出演作）' : heroWork.date > TODAY ? `次の作品（予約・${jp(heroWork.date)} 発売）` : '記録上の最新作';
+const labelOf = (w: Row) => (w.cid === a.debut.cid ? 'デビュー作' : w.date > TODAY ? `次の作品 ${Number(w.date.slice(5, 7))}/${Number(w.date.slice(8, 10))}発売` : '最新作');
 const second: Row | undefined = candidates[1];
-// 年表：直近の作品（新しい順）。リンクは20本まで（ヒーロー2本＋年表18本）
-const recent = [...a.rows].reverse().slice(0, 60);
-const LINKS = 18;
+const top = [heroWork, second].filter((w): w is Row => !!w);
+// 最初の画面＝表紙2枚（デビュー作と最新作／予約）＋サンプル画像の帯。その下に最近の出演の表紙16枚（作品リンクは合わせて18本＝20本まで）
+const shown = new Set(top.map((w) => w.cid));
+const recent = [...a.rows].reverse().filter((w) => !shown.has(w.cid) && w.date <= TODAY).slice(0, 16);
+const strip = heroWork?.samples ?? [];
 const banzuke = existsSync(`${process.env.HOME}/avbanzuke/dist/joyu/${a.id}.html`) ? `https://avbanzuke.com/joyu/${a.id}` : '';
 const years = a.byYear;
 const activeYears = years.filter((y) => y.year <= thisYear).length;
 const title = `${a.name}の活動の記録｜デビュー作・出演${num(a.main)}本・最新作`;
-const description = `${a.name}のデビュー作は${jp(a.first)}発売。出演作${num(a.main)}本（総集編を除く）の年ごとの本数、メーカーの移り変わり、記録上の最新作${a.last ? `（${jp(a.last)}）` : ''}と次の予約${a.next ? `（${jp(a.next.date)}）` : 'の有無'}を、FANZAの作品データから計算した記録でまとめています。`;
+const description = `${a.name}のデビュー作は${jp(a.first)}発売。出演作${num(a.main)}本（総集編を除く）の年ごとの本数、メーカーの移り変わり、記録上の最新作${a.last ? `（${jp(a.last)}）` : ''}と次の予約${a.nextDate ? `（${jp(a.nextDate)}）` : 'の有無'}を、FANZAの作品データから計算した記録でまとめています。`;
 ---
 <Base title={title} description={description} crumbs={[{ name: '女優の記録', path: '/actress' }, { name: a.name }]} image={heroWork?.image} pageType="actress">
-  <h1>{a.name} 活動の記録<span class="ruby">{a.ruby}・デビュー {jp(a.first)}</span></h1>
-  <p class="lead">FANZA の作品データから数えた記録です（{jp(TODAY)} 時点・総集編とリマスターは数に入れていません）。</p>
+  <div class="profile">
+    {a.profile.image && !/nowprinting/.test(a.profile.image) && <img src={a.profile.image} alt={a.name} width="72" height="72" />}
+    <h1 style="margin:0">{a.name}<span class="ruby">{a.ruby}{a.profile.height ? `・${a.profile.height}cm` : ''}{a.profile.cup ? `・${a.profile.cup}カップ` : ''}{a.old.length ? `・前の名義 ${a.old.join('・')}` : ''}</span></h1>
+  </div>
+
+  {top.length > 0 && (
+    <section class="visual">
+      <div class="covers covers--2">
+        {top.map((w, i) => <Cover work={w} big label={labelOf(w)} placement={i === 0 ? 'hero' : 'card'} />)}
+      </div>
+      {strip.length > 0 && heroWork?.movie && (
+        <div class="strip" aria-label="サンプル画像">
+          {strip.map((src) => <button type="button" data-sample-src={sampleUrl(heroWork.movie)} data-href={workUrl(heroWork.cid)} data-title={heroWork.title}><img src={src} alt="" width="150" height="100" loading="lazy" /></button>)}
+        </div>
+      )}
+    </section>
+  )}
 
   <dl class="facts">
     <div class="is-key"><dt>デビュー作の発売</dt><dd>{jp(a.first)}</dd></div>
     <div class="is-key"><dt>記録上の最新作</dt><dd>{jp(a.last)}{a.sinceLast != null && <small>（{num(a.sinceLast)}日前）</small>}</dd></div>
-    <div class="is-key"><dt>次の予約</dt><dd>{a.next ? <>{jp(a.next.date)}<small>（ほか{a.upcoming - 1}本）</small></> : 'なし'}</dd></div>
-    <div><dt>出演作（総集編を除く）</dt><dd>{num(a.main)}本</dd></div>
+    <div class="is-key"><dt>次の予約</dt><dd>{a.nextDate ? <>{jp(a.nextDate)}<small>（予約 {a.upcoming}本）</small></> : 'なし'}</dd></div>
+    <div class="is-key"><dt>出演作（総集編を除く）</dt><dd>{num(a.main)}本</dd></div>
+  </dl>
+
+  <h2>最近の出演</h2>
+  <div class="covers">
+    {recent.map((w) => <Cover work={w} label={w.date > TODAY ? '予約' : undefined} sub={w.actresses.length > 1 ? `${w.actresses.length}人で共演` : undefined} />)}
+  </div>
+  <p class="all-link"><a class="btn btn--wide" href={actressListUrl(a.id)} rel="sponsored nofollow noopener" target="_blank" data-placement="all_link">{a.name}の全{num(a.main)}本を FANZA で見る</a></p>
+
+  <h2>活動の記録</h2>
+  <p class="lead">FANZA の作品データから数えた記録です（{jp(TODAY)} 時点・総集編とリマスターは数に入れていません）。</p>
+  <dl class="facts">
     <div><dt>活動の記録の長さ</dt><dd>{span(a.spanDays)}</dd></div>
     <div><dt>いちばん多い年</dt><dd>{a.peak ? <>{a.peak.year}年<small>（{a.peak.n}本）</small></> : '－'}</dd></div>
     <div><dt>単体作品</dt><dd>{num(a.solo)}本<small>（{Math.round((a.solo / a.main) * 100)}%）</small></dd></div>
     <div><dt>出演したメーカー</dt><dd>{num(a.makerCount)}社</dd></div>
     {a.star && <div><dt>レビューの平均</dt><dd>★{a.star.average.toFixed(2)}<small>（{num(a.star.count)}件）</small></dd></div>}
     {a.subscription > 0 && <div><dt>見放題に入っている</dt><dd>{num(a.subscription)}本</dd></div>}
-    {a.old.length > 0 && <div><dt>前の名義</dt><dd style="font-size:15px">{a.old.join('・')}</dd></div>}
-    {a.profile.height && <div><dt>身長{a.profile.cup ? '・カップ' : ''}</dt><dd>{a.profile.height}cm{a.profile.cup && <small>（{a.profile.cup}カップ）</small>}</dd></div>}
   </dl>
 
-  {heroWork && <Hero work={heroWork} label={heroLabel} facts={[heroWork.cid === a.debut.cid ? `出演作 ${num(a.main)}本の1本目` : `デビューから${span(Math.max(0, Math.round((Date.parse(heroWork.date) - Date.parse(a.first)) / 86_400_000)))}`]} />}
-  {heroWork && second && second.cid !== heroWork.cid && (
-    <ul class="tl">
-      <TlRow work={second} link ord={second.cid === a.debut.cid ? 'デビュー作' : second.date > TODAY ? '次の予約' : '最新作'} showCast={false} />
-    </ul>
-  )}
-
-  <h2>年ごとの出演本数</h2>
+  <h3>年ごとの出演本数</h3>
   <Bars caption={`${a.name}の出演作（総集編を除く）の年ごとの本数・橙は発売前の予約`} bars={years.map((y) => ({ label: y.year, value: y.n, on: y.year === a.peak?.year, future: y.year > thisYear }))} />
   <div class="table-wrap">
     <table>
@@ -70,7 +90,7 @@ const description = `${a.name}のデビュー作は${jp(a.first)}発売。出演
   </div>
   <p class="note">活動した年 {activeYears}年・平均 {num(Math.round(a.main / Math.max(activeYears, 1)))}本／年。</p>
 
-  <h2>メーカーの移り変わり</h2>
+  <h3>メーカーの移り変わり</h3>
   <div class="table-wrap">
     <table>
       <thead><tr><th>期間</th><th>単体作品の半分以上を出したメーカー</th><th class="n">単体の本数</th></tr></thead>
@@ -81,13 +101,6 @@ const description = `${a.name}のデビュー作は${jp(a.first)}発売。出演
       </tbody>
     </table>
   </div>
-
-  <h2>最近の出演（新しい順）</h2>
-  <ul class="tl">
-    {recent.map((w, i) => <TlRow work={w} link={i < LINKS} ord={w.date > TODAY ? '予約' : undefined} showCast={w.actresses.length > 1} />)}
-  </ul>
-  {a.main > recent.length && <p class="muted small">ほか {num(a.main - recent.length)}本（{a.first.slice(0, 4)}年〜）は年ごとの表の数に入っています。</p>}
-  <p class="all-link"><a class="btn btn--wide" href={actressListUrl(a.id)} rel="sponsored nofollow noopener" target="_blank" data-placement="all_link">{a.name}の全作品を FANZA で見る</a></p>
 
   <h2>つながり</h2>
   {a.costars.length > 0 && (

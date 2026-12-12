@@ -1,0 +1,27 @@
+---
+// 作品のパッケージ（表紙）を大きく見せるカード。画像を押すとサンプル動画（DMM のプレイヤー）が開く＝広告リンクではない
+// link=true のときだけ下に「FANZA」（1ページの作品リンクは20本まで）。表紙はパッケージ画像（pl）の右半分を切り出して見せる
+import { workUrl, sampleUrl, jp, type Row } from '../lib/kiroku';
+interface Props { work: Row; label?: string; sub?: string; link?: boolean; big?: boolean; placement?: string }
+const { work, label, sub, link = true, big = false, placement = 'card' } = Astro.props as Props;
+const href = workUrl(work.cid);
+const sample = sampleUrl(work.movie);
+const img = work.image ?? work.thumb;
+---
+<figure class={`cover${big ? ' cover--big' : ''}`}>
+  {sample ? (
+    <button type="button" class="cover__img" data-sample-src={sample} data-href={href} data-title={work.title} aria-label={`${work.title} のサンプル動画`}>
+      <img src={img} alt={work.title} width="380" height="538" loading={big ? 'eager' : 'lazy'} />
+      <span class="cover__play">▶ サンプル</span>
+      {label && <span class="cover__label">{label}</span>}
+    </button>
+  ) : (
+    <div class="cover__img"><img src={img} alt={work.title} width="380" height="538" loading={big ? 'eager' : 'lazy'} />{label && <span class="cover__label">{label}</span>}</div>
+  )}
+  <figcaption>
+    {sub && <span class="cover__sub">{sub}</span>}
+    <span class="cover__date">{jp(work.date)}{work.subscription ? '・見放題' : ''}</span>
+    {big && <span class="cover__title">{work.title}</span>}
+    {link && <a class={`btn ${big ? '' : 'btn--s'} btn--wide`} href={href} rel="sponsored nofollow noopener" target="_blank" data-placement={placement}>FANZA で見る</a>}
+  </figcaption>
+</figure>

@@ -40,7 +40,8 @@ const weightedStar = (list) => {
   return count ? { average: Math.round((sum / count) * 100) / 100, count } : null;
 };
 // 作品の行（ページに出す値だけ）
-const row = (w) => ({
+const row = (w, samples = 0) => ({
+  ...(samples && sampleMap.get(w.cid)?.length ? { samples: sampleMap.get(w.cid).slice(0, samples) } : {}),
   cid: w.cid, title: w.title, date: w.date, maker: w.maker?.name ?? '', label: w.label?.name ?? '',
   actresses: (w.actresses ?? []).map((a) => ({ id: a.id, name: a.name })), directors: (w.directors ?? []).map((d) => d.name),
   image: w.image, thumb: w.thumb, movie: w.movie, price: w.price, listPrice: w.listPrice, sale: w.sale?.end ? w.sale.end.slice(0, 10) : undefined,
@@ -51,6 +52,8 @@ const row = (w) => ({
 // ---- 作品をまとめる（works.json を優先：人気の順位・見放題・価格が今の値）
 const store = load('data/works.json', { works: [] });
 const subscription = new Set(load('data/subscription.json', { cids: [] }).cids);
+// サンプル画像（pics.dmm.co.jp）：works.json の作品だけ持っている。主役の作品の帯に使う
+const sampleMap = new Map(store.works.filter((w) => w.samples?.length).map((w) => [w.cid, w.samples]));
 const all = new Map();
 const addWork = (w) => {
   if (!w?.cid || !w.date || w.floor) return;
@@ -141,7 +144,9 @@ for (const [mainId, { ids }] of bundles) {
     vr: main.filter(isVR).length,
     star: weightedStar(main),
     subscription: main.filter((w) => w.subscription).length,
-    hero: hero ? { ...row(hero), ord: ordinal.get(hero.cid) } : null,
+    hero: hero ? { ...row(hero, 8), ord: ordinal.get(hero.cid) } : null,
+    // まず見るならこの6本：レビュー件数×平均の上位（学校を連想させる題は除く）
+    picks: past.filter((w) => !minorTitle(w)).sort((a, b) => (b.reviewCount ?? 0) * (b.reviewAverage ?? 0) - (a.reviewCount ?? 0) * (a.reviewAverage ?? 0) || b.date.localeCompare(a.date)).slice(0, 6).map((w) => ({ ...row(w), ord: ordinal.get(w.cid) })),
     rows: main.filter((w) => !minorTitle(w)).map((w) => ({ ...row(w), ord: ordinal.get(w.cid) })),
     popularity,
   });
@@ -197,8 +202,8 @@ for (const file of actressFiles) {
     id, name, ruby: raw.ruby ?? profile.ruby ?? '', old,
     profile: { height: profile.height, cup: profile.cup, birthday: profile.birthday, image: profile.image },
     total: list.length, main: main.length, comps: list.length - main.length, solo: solo.length, vr: main.filter(isVR).length,
-    debut: row(debut), debutTagged: debutTagged && debutTagged.cid !== debut.cid ? row(debutTagged) : null,
-    first: debut.date, last: past.at(-1)?.date ?? null, next: upcoming[0] ? row(upcoming[0]) : null, upcoming: upcoming.length,
+    debut: row(debut, 8), debutTagged: debutTagged && debutTagged.cid !== debut.cid ? row(debutTagged) : null,
+    first: debut.date, last: past.at(-1)?.date ?? null, next: upcoming.find((w) => !minorTitle(w)) ? row(upcoming.find((w) => !minorTitle(w)), 8) : null, upcoming: upcoming.length, nextDate: upcoming[0]?.date ?? null,
     sinceLast: past.length ? days(past.at(-1).date, today) : null,
     spanDays: past.length ? days(debut.date, past.at(-1).date) : 0,
     byYear, peak: peak ? { year: peak.year, n: peak.n } : null,
@@ -207,7 +212,7 @@ for (const file of actressFiles) {
     series, directors,
     star: weightedStar(main),
     subscription: main.filter((w) => w.subscription).length,
-    latest: past.at(-1) ? row(past.at(-1)) : null,
+    latest: past.filter((w) => !minorTitle(w)).at(-1) ? row(past.filter((w) => !minorTitle(w)).at(-1), 8) : null,
     rows: main.filter((w) => !minorTitle(w)).map(row),
     popularity,
   });
