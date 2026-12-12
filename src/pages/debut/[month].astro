@@ -16,7 +16,8 @@ const heights = m.rows.map((r) => Number(r.actress.height)).filter((h) => h > 0)
 const avgHeight = heights.length ? Math.round((heights.reduce((s, h) => s + h, 0) / heights.length) * 10) / 10 : null;
 const withMore = m.rows.filter((r) => r.after > 0 || r.nextDate).length;
 const LINKS = 19;
-const linked = new Set([...(hero ? [hero.cid] : []), ...m.rows.filter((r) => r.cid !== hero?.cid).slice(0, LINKS).map((r) => r.cid)]);
+// 人気順の上位20本にリンク（表紙の並びと同じ順）
+const linked = new Set([...m.rows].filter((r) => !r.school).sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9) || b.date.localeCompare(a.date)).slice(0, LINKS + 1).map((r) => r.cid));
 const i = debutMonths.findIndex((x) => x.month === m.month);
 const prevM = debutMonths[i - 1];
 const nextM = debutMonths[i + 1];
@@ -25,10 +26,10 @@ const description = `${ym(m.month)}にFANZAでデビュー作が${future ? '発�
 ---
 <Base title={title} description={description} crumbs={[{ name: '新人デビュー', path: '/debut' }, { name: ym(m.month) }]} image={hero?.image} pageType="debut">
   <h1>{ym(m.month)} AVデビューした新人 {m.count}人</h1>
-  <p class="lead">FANZA の「デビュー作品」で、その女優の記録上いちばん古い出演作のもの（単体作品）を数えています（{jp(TODAY)} 時点{future ? '・発売前の予約を含む' : ''}）。</p>
+  <p class="lead">人気順。表紙を押すとサンプル動画。</p>
 
   <div class="covers">
-    {m.rows.filter((r) => !r.school).map((r) => <Cover work={r} link={linked.has(r.cid)} label={r.cid === hero?.cid ? '人気1位' : undefined} sub={`${r.actress.name}${r.actress.height ? `（${r.actress.height}cm${r.actress.cup ? `・${r.actress.cup}` : ''}）` : ''}`} />)}
+    {[...m.rows].filter((r) => !r.school).sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9) || b.date.localeCompare(a.date)).map((r, i) => <Cover work={r} primary={i < 2} link={linked.has(r.cid)} label={i < 3 ? `人気${i + 1}位` : undefined} sub={`${r.actress.name}${r.actress.height ? `（${r.actress.height}cm${r.actress.cup ? `・${r.actress.cup}` : ''}）` : ''}`} />)}
   </div>
 
   <h2>この月の記録</h2>
@@ -83,5 +84,5 @@ const description = `${ym(m.month)}にFANZAでデビュー作が${future ? '発�
     {prevM && <a class="btn btn--sub" href={`/debut/${prevM.month}`}>← {ym(prevM.month)}（{prevM.count}人）</a>}
     {nextM && <a class="btn btn--sub" href={`/debut/${nextM.month}`}>{ym(nextM.month)}（{nextM.count}人）→</a>}
   </nav>
-  <p class="note">FANZA で配信中の作品だけを数えています。「その後の出演」はデビュー作より後に発売された出演作（総集編を除く）の本数です。</p>
+  <p class="note">数え方：FANZA の「デビュー作品」で、その女優の記録上いちばん古い出演作のもの（単体作品）。{jp(TODAY)} 時点{future ? '・発売前の予約を含む' : ''}。FANZA で配信中の作品だけを数えています。「その後の出演」はデビュー作より後に発売された出演作（総集編を除く）の本数です。</p>
 </Base>

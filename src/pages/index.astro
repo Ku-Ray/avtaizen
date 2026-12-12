@@ -9,11 +9,9 @@ const thisDebut = debutMonths.find((m) => m.month === TODAY.slice(0, 7)) ?? debu
 const nextSeries = series.filter((s) => s.next).sort((a, b) => a.next!.localeCompare(b.next!)).slice(0, 8);
 ---
 <Base title="AV大全" description={SITE.description} pageType="top">
-  <h1 style="font-size:22px">AVのシリーズと女優の記録</h1>
-  <p class="lead">FANZA の作品データから、シリーズの系譜・女優の活動・新人デビュー・毎月の本数を数えて記録しています（{jp(TODAY)} 更新）。</p>
-
-  <h2 style="margin-top:20px">{ym(thisDebut.month)}にデビューした新人</h2>
-  <div class="covers">{thisDebut.rows.filter((r) => !r.school && r.date <= TODAY).slice(-8).reverse().map((r) => <Cover work={r} sub={r.actress.name} />)}</div>
+  <h1 style="font-size:20px;margin-bottom:2px">{ym(thisDebut.month)}にデビューした新人</h1>
+  <p class="lead">人気順・表紙を押すとサンプル動画（{jp(TODAY)} 更新）</p>
+  <div class="covers">{[...thisDebut.rows].filter((r) => !r.school && r.date <= TODAY).sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9)).slice(0, 8).map((r, i) => <Cover work={r} primary={i < 2} label={i < 3 ? `人気${i + 1}位` : undefined} sub={r.actress.name} />)}</div>
   <p><a href={`/debut/${thisDebut.month}`}>{ym(thisDebut.month)}の新人 {thisDebut.count}人を全部見る →</a></p>
 
   <h2>{ym(lastH.month)}の白書</h2>

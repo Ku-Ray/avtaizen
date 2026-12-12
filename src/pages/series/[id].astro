@@ -31,7 +31,7 @@ const description = `${s.name}は${jp(s.first)}の第1作から${num(s.main)}作
   <h2 style="margin-top:18px">まず見るならこの{s.picks.length}本</h2>
   <p class="lead">レビューの多い順（件数×平均）。表紙を押すとサンプル動画。</p>
   <div class="covers covers--3">
-    {s.picks.map((r, i) => <Cover work={r} label={i === 0 ? 'レビュー最多' : `第${r.ord}作`} sub={r.star != null && r.reviews > 0 ? `★${r.star.toFixed(2)}（${num(r.reviews)}件）` : `第${r.ord}作`} placement={i === 0 ? 'hero' : 'card'} />)}
+    {s.picks.map((r, i) => <Cover work={r} primary={i === 0} label={i === 0 ? 'レビュー最多' : `第${r.ord}作`} placement={i === 0 ? 'hero' : 'card'} />)}
   </div>
   <p class="all-link"><a class="btn btn--wide" href={seriesListUrl(s.id)} rel="sponsored nofollow noopener" target="_blank" data-placement="all_link">{s.name}を FANZA で全部見る</a></p>
 
@@ -76,13 +76,26 @@ const description = `${s.name}は${jp(s.first)}の第1作から${num(s.main)}作
   <h2>全作品の年表</h2>
   {s.rows.length > shown.length && <p class="muted small">新しい{shown.length}作を載せています（第1作〜第{num(s.rows.length - shown.length)}作は年ごとの本数に入っています）。</p>}
   <ul class="tl">
-    {years.map(([year, rows]) => (
+    {years.slice(0, 2).map(([year, rows]) => (
       <>
         <li class="tl__year">{year}年<small>{rows.length}作</small></li>
         {[...rows].reverse().map((r) => <TlRow work={r} link={linked.has(r.cid)} ord={`第${r.ord}作`} />)}
       </>
     ))}
   </ul>
+  {years.length > 2 && (
+    <details class="older">
+      <summary>{years.at(-1)![0]}〜{years[2][0]}年の{num(years.slice(2).reduce((n, [, r]) => n + r.length, 0))}作を開く ▼</summary>
+      <ul class="tl">
+        {years.slice(2).map(([year, rows]) => (
+          <>
+            <li class="tl__year">{year}年<small>{rows.length}作</small></li>
+            {[...rows].reverse().map((r) => <TlRow work={r} ord={`第${r.ord}作`} />)}
+          </>
+        ))}
+      </ul>
+    </details>
+  )}
   <p class="all-link"><a class="btn btn--wide" href={seriesListUrl(s.id)} rel="sponsored nofollow noopener" target="_blank" data-placement="all_link">{s.name}の作品を FANZA で見る</a></p>
 
   <h2>出演した女優（多い順）</h2>

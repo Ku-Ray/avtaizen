@@ -131,6 +131,13 @@ const NAV = [
           }
         });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) close(); });
+        // 下の固定バーは、最初の画面（主役の表紙）を過ぎてから出す
+        var bar = document.querySelector('.stickybar');
+        if (bar) {
+          var onScroll = function () { bar.classList.toggle('is-on', window.scrollY > 700); };
+          window.addEventListener('scroll', onScroll, { passive: true });
+          onScroll();
+        }
       })();
     </script>
   </body>

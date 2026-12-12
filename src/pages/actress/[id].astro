@@ -61,7 +61,7 @@ const description = `${a.name}のデビュー作は${jp(a.first)}発売。出演
 
   <h2>最近の出演</h2>
   <div class="covers">
-    {recent.map((w) => <Cover work={w} label={w.date > TODAY ? '予約' : undefined} sub={w.actresses.length > 1 ? `${w.actresses.length}人で共演` : undefined} />)}
+    {recent.map((w) => <Cover work={w} />)}
   </div>
   <p class="all-link"><a class="btn btn--wide" href={actressListUrl(a.id)} rel="sponsored nofollow noopener" target="_blank" data-placement="all_link">{a.name}の全{num(a.main)}本を FANZA で見る</a></p>
 

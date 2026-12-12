@@ -1,27 +1,45 @@
 ---
 // 作品のパッケージ（表紙）を大きく見せるカード。画像を押すとサンプル動画（DMM のプレイヤー）が開く＝広告リンクではない
-// link=true のときだけ下に「FANZA」（1ページの作品リンクは20本まで）。表紙はパッケージ画像（pl）の右半分を切り出して見せる
-import { workUrl, sampleUrl, jp, type Row } from '../lib/kiroku';
-interface Props { work: Row; label?: string; sub?: string; link?: boolean; big?: boolean; placement?: string }
-const { work, label, sub, link = true, big = false, placement = 'card' } = Astro.props as Props;
+// 12-12 部門会議（research/部門会議_スマホで使って_20261212.md）：
+//  ・バッジは事実だけ（API の値）：◯%OFF・セールあと◯日・NEW（発売7日以内）・あと◯日で発売・見放題・★（3件以上）
+//  ・ボタン：主役（primary）だけ大きな橙。ほかは小さな枠の「FANZA」＝選ぶ負担を減らす
+//  ・link=true のときだけ FANZA へのリンク（1ページの作品リンクは20本まで）。表紙はパッケージ画像（pl）の右半分
+import { workUrl, sampleUrl, jp, num, TODAY, type Row } from '../lib/kiroku';
+interface Props { work: Row; label?: string; sub?: string; link?: boolean; big?: boolean; primary?: boolean; placement?: string }
+const { work, label, sub, link = true, big = false, primary = big, placement = 'card' } = Astro.props as Props;
 const href = workUrl(work.cid);
 const sample = sampleUrl(work.movie);
 const img = work.image ?? work.thumb;
+const day = 86_400_000;
+const until = (d: string) => Math.round((Date.parse(d) - Date.parse(TODAY)) / day);
+const badges: { text: string; kind: string }[] = [];
+if (work.date > TODAY) badges.push({ text: until(work.date) <= 1 ? 'あす発売' : `あと${until(work.date)}日で発売`, kind: 'next' });
+else if (until(work.date) >= -7) badges.push({ text: 'NEW', kind: 'new' });
+if (work.price && work.listPrice && work.price < work.listPrice) {
+  const off = Math.round((1 - work.price / work.listPrice) * 100);
+  if (off >= 5) badges.push({ text: `${off}%OFF`, kind: 'sale' });
+  if (work.sale && until(work.sale) >= 0 && until(work.sale) <= 7) badges.push({ text: until(work.sale) === 0 ? 'セール今日まで' : `セールあと${until(work.sale)}日`, kind: 'sale' });
+}
+if (work.subscription) badges.push({ text: '見放題', kind: 'sub' });
+const star = work.star != null && work.reviews >= 3 ? `★${work.star.toFixed(1)}（${num(work.reviews)}）` : '';
 ---
 <figure class={`cover${big ? ' cover--big' : ''}`}>
   {sample ? (
-    <button type="button" class="cover__img" data-sample-src={sample} data-href={href} data-title={work.title} aria-label={`${work.title} のサンプル動画`}>
-      <img src={img} alt={work.title} width="380" height="538" loading={big ? 'eager' : 'lazy'} />
+    <button type="button" class="cover__img" data-sample-src={sample} data-href={href} data-title={work.school ? '' : work.title} aria-label="サンプル動画">
+      <img src={img} alt={work.school ? '' : work.title} width="380" height="538" loading={big ? 'eager' : 'lazy'} />
       <span class="cover__play">▶ サンプル</span>
       {label && <span class="cover__label">{label}</span>}
     </button>
   ) : (
-    <div class="cover__img"><img src={img} alt={work.title} width="380" height="538" loading={big ? 'eager' : 'lazy'} />{label && <span class="cover__label">{label}</span>}</div>
+    <div class="cover__img"><img src={img} alt={work.school ? '' : work.title} width="380" height="538" loading={big ? 'eager' : 'lazy'} />{label && <span class="cover__label">{label}</span>}</div>
   )}
   <figcaption>
+    {badges.length > 0 && <span class="badges">{badges.slice(0, 3).map((b) => <span class={`badge badge--${b.kind}`}>{b.text}</span>)}</span>}
     {sub && <span class="cover__sub">{sub}</span>}
-    <span class="cover__date">{jp(work.date)}{work.subscription ? '・見放題' : ''}</span>
-    {big && <span class="cover__title">{work.title}</span>}
-    {link && <a class={`btn ${big ? '' : 'btn--s'} btn--wide`} href={href} rel="sponsored nofollow noopener" target="_blank" data-placement={placement}>FANZA で見る</a>}
+    <span class="cover__date">{star && <b class="cover__star">{star}</b>}{jp(work.date)}</span>
+    {big && !work.school && <span class="cover__title">{work.title}</span>}
+    {link && (primary
+      ? <a class="btn btn--wide" href={href} rel="sponsored nofollow noopener" target="_blank" data-placement={placement}>FANZA で見る</a>
+      : <a class="btn-line" href={href} rel="sponsored nofollow noopener" target="_blank" data-placement={placement}>FANZA で見る ›</a>)}
   </figcaption>
 </figure>
