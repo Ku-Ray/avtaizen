@@ -136,3 +136,6 @@ td.n, th.n { text-align: right; font-feature-settings: 'tnum'; white-space: nowr
 .modal__cta { display: block; margin-top: 10px; background: var(--cta); color: #fff; text-align: center; font-weight: 700; padding: 12px; border-radius: 6px; }
 .modal__cta.is-glow { animation: glow 1.4s ease-in-out infinite; }
 @keyframes glow { 50% { box-shadow: 0 0 0 6px rgba(217, 72, 15, .25); } }
+
+.kv td:first-child { min-width: 11em; }
+.debut td:nth-child(2) { min-width: 10em; }
