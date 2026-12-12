@@ -31,7 +31,7 @@ const title = `${a.name}の活動の記録｜デビュー作・出演${num(a.mai
 const description = `${a.name}のデビュー作は${jp(a.first)}発売。出演作${num(a.main)}本（総集編を除く）の年ごとの本数、メーカーの移り変わり、記録上の最新作${a.last ? `（${jp(a.last)}）` : ''}と次の予約${a.next ? `（${jp(a.next.date)}）` : 'の有無'}を、FANZAの作品データから計算した記録でまとめています。`;
 ---
 <Base title={title} description={description} crumbs={[{ name: '女優の記録', path: '/actress' }, { name: a.name }]} image={heroWork?.image} pageType="actress">
-  <h1>{a.name}<span class="muted" style="font-size:15px">（{a.ruby}）</span> 活動の記録</h1>
+  <h1>{a.name} 活動の記録<span class="ruby">{a.ruby}・デビュー {jp(a.first)}</span></h1>
   <p class="lead">FANZA の作品データから数えた記録です（{jp(TODAY)} 時点・総集編とリマスターは数に入れていません）。</p>
 
   <dl class="facts">
@@ -51,7 +51,7 @@ const description = `${a.name}のデビュー作は${jp(a.first)}発売。出演
 
   {heroWork && <Hero work={heroWork} label={heroLabel} facts={[heroWork.cid === a.debut.cid ? `出演作 ${num(a.main)}本の1本目` : `デビューから${span(Math.max(0, Math.round((Date.parse(heroWork.date) - Date.parse(a.first)) / 86_400_000)))}`]} />}
   {heroWork && second && second.cid !== heroWork.cid && (
-    <ul class="tl" style="border:0">
+    <ul class="tl">
       <TlRow work={second} link ord={second.cid === a.debut.cid ? 'デビュー作' : second.date > TODAY ? '次の予約' : '最新作'} showCast={false} />
     </ul>
   )}
@@ -60,10 +60,10 @@ const description = `${a.name}のデビュー作は${jp(a.first)}発売。出演
   <Bars caption={`${a.name}の出演作（総集編を除く）の年ごとの本数・橙は発売前の予約`} bars={years.map((y) => ({ label: y.year, value: y.n, on: y.year === a.peak?.year, future: y.year > thisYear }))} />
   <div class="table-wrap">
     <table>
-      <thead><tr><th>年</th><th class="n">出演</th><th class="n">うち単体</th><th>単体の多いメーカー</th><th class="n">メーカー数</th></tr></thead>
+      <thead><tr><th>年</th><th class="n">出演</th><th class="n">うち単体</th><th>単体の多いメーカー</th><th class="n hide-sm">メーカー数</th></tr></thead>
       <tbody>
         {years.map((y) => (
-          <tr><td>{y.year}{y.year > thisYear && <span class="tag tag--next">予約</span>}</td><td class="n">{y.n}</td><td class="n">{y.solo}</td><td>{y.makers.map((m) => `${m.name}（${m.n}）`).join('・')}</td><td class="n">{y.makerCount}</td></tr>
+          <tr><td>{y.year}{y.year > thisYear && <span class="tag tag--next">予約</span>}</td><td class="n">{y.n}</td><td class="n">{y.solo}</td><td>{y.makers.map((m) => `${m.name}（${m.n}）`).join('・')}</td><td class="n hide-sm">{y.makerCount}</td></tr>
         ))}
       </tbody>
     </table>

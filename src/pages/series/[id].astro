@@ -24,7 +24,7 @@ const title = `${s.name}シリーズ全${num(s.main)}作の記録｜第1作・�
 const description = `${s.name}は${jp(s.first)}の第1作から${num(s.main)}作（総集編を除く）。平均${s.gapAvg}日おきの発売、出演女優${num(s.actressCount)}人、${s.next ? `次の作品は${jp(s.next)}発売予定。` : `記録上の最新作は${jp(s.last)}。`}FANZAの作品データから束ねて数えた年表です。`;
 ---
 <Base title={title} description={description} crumbs={[{ name: 'シリーズの系譜', path: '/series' }, { name: s.name }]} image={s.hero?.image} pageType="series">
-  <h1>{s.name} シリーズの系譜</h1>
+  <h1>{s.name} シリーズの系譜<span class="ruby">全{num(s.main)}作・{jp(s.first)}〜</span></h1>
   <p class="lead">FANZA で別々に登録されている{s.members.length > 1 ? `${s.members.length}つの` : ''}シリーズ名を1つに束ねて数えた記録です（{jp(TODAY)} 時点）。</p>
 
   <dl class="facts">
