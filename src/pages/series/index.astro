@@ -1,11 +1,20 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { series, jp, num, span } from '../../lib/kiroku';
+import { seriesByReviews, seriesById as sById } from '../../lib/kiroku';
 const list = [...series].sort((a, b) => b.main - a.main);
 ---
 <Base title="シリーズの系譜｜AVの人気シリーズの作品数・第1作・最新作" description={`AVの人気シリーズ${series.length}本の系譜。FANZAで別々に登録されたシリーズ名を束ね、作品数・第1作・最新作・発売の間隔を記録から数えています。`} crumbs={[{ name: 'シリーズの系譜' }]} pageType="other">
   <h1>シリーズの系譜</h1>
   <p class="lead">人気のシリーズ {series.length}本。作品数の多い順。</p>
+  <h2>レビュー件数の累計ランキング（歴代）</h2>
+  <p class="lead">シリーズの全作品（名前違いを束ねて・総集編を除く）に付いた FANZA のレビューの数を、第1作から全部足した順位です。AV大全が全期間を記録している{num(seriesByReviews.length)}シリーズの中で数えています。売上の順位ではありません。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>順位</th><th>シリーズ</th><th>レビュー件数</th><th class="hide-sm">平均★</th><th>作品</th></tr></thead>
+    <tbody>{seriesByReviews.slice(0, 30).map((x) => <tr><td>{x.reviewRank}位</td><td>{sById.has(x.id) ? <a href={`/series/${x.id}`}>{x.name}</a> : x.name}</td><td>{num(x.star!.count)}件</td><td class="hide-sm">★{x.star!.average.toFixed(2)}</td><td>{num(x.main)}作</td></tr>)}</tbody>
+  </table></div>
+
+  <h2>作品数の多い順</h2>
   <ul class="idx">
     {list.map((s) => <li><a href={`/series/${s.id}`}><b>{s.name}</b><span>全{num(s.main)}作・{jp(s.first).slice(0, 5)}〜・{span(s.spanDays)}{s.next ? '・予約あり' : ''}</span></a></li>)}
   </ul>

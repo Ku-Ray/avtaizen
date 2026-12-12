@@ -271,5 +271,14 @@ const hakusho = months.map((m) => {
 hakusho.forEach((h, i) => { h.prev = hakusho[i - 1] ? { total: hakusho[i - 1].total, main: hakusho[i - 1].main, vr: hakusho[i - 1].vr, debut: hakusho[i - 1].debut, priceMedian: hakusho[i - 1].priceMedian } : null; });
 const monthly = hakusho.map((h) => ({ month: h.month, total: h.total, vr: h.vr, debut: h.debut }));
 
+// 累計レビュー件数の順位（12-12 部門会議）：AV大全が全期間を記録している女優・シリーズの中での順位。
+// 売上ではない（FANZA は売上の数を出していない）。レビュー件数＝FANZA に実際に付いたレビューの数の合計（総集編を除く）
+const rankBy = (list) => {
+  const sorted = [...list].filter((x) => x.star?.count).sort((a, b) => b.star.count - a.star.count);
+  sorted.forEach((x, i) => { x.reviewRank = i + 1; });
+  list.forEach((x) => { x.reviewPool = sorted.length; });
+};
+rankBy(seriesPages);
+rankBy(actressPages);
 writeFileSync('data/kiroku.json', JSON.stringify({ today, dataSince, series: seriesPages, actresses: actressPages, debut: debutPages, hakusho, monthly }));
 console.log(`kiroku：シリーズ ${seriesPages.length}（束 ${bundles.size}）・女優 ${actressPages.length}・デビュー ${debutPages.length}か月・白書 ${hakusho.length}か月`);

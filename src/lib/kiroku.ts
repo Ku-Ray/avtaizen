@@ -11,6 +11,8 @@ export interface Row {
 }
 export interface Counted { name: string; n: number; id?: string }
 export interface Series {
+  reviewRank?: number;
+  reviewPool?: number;
   id: string; name: string; members: { id: string; name: string; n: number }[];
   total: number; main: number; comps: number; first: string; last: string | null; next: string | null; upcoming: number;
   spanDays: number; gapAvg: number | null; gapMax: number | null; sinceLast: number | null;
@@ -20,6 +22,8 @@ export interface Series {
 }
 export interface YearRow { year: string; n: number; solo: number; makerCount: number; makers: Counted[] }
 export interface Actress {
+  reviewRank?: number;
+  reviewPool?: number;
   id: string; name: string; ruby: string; old: string[];
   profile: { height?: string; cup?: string; birthday?: string; image?: string };
   total: number; main: number; comps: number; solo: number; vr: number;
@@ -57,6 +61,9 @@ export const actresses = data.actresses.filter(actressOk).slice(0, ACTRESS_LIMIT
 export const debutMonths = data.debut.filter((m) => m.count >= 10);
 export const hakusho = data.hakusho;
 export const monthly = data.monthly;
+// 累計レビュー件数の歴代ランキング（記録している全部から・ページの無いものは名前だけ）
+export const seriesByReviews = data.series.filter((x) => x.reviewRank).sort((a, b) => a.reviewRank! - b.reviewRank!);
+export const actressesByReviews = data.actresses.filter((x) => x.reviewRank).sort((a, b) => a.reviewRank! - b.reviewRank!);
 export const seriesById = new Map(series.map((s) => [s.id, s]));
 export const actressById = new Map(actresses.map((a) => [a.id, a]));
 

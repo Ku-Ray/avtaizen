@@ -14,7 +14,7 @@ const { s } = Astro.props as { s: Series };
 const thisYear = TODAY.slice(0, 4);
 const peak = [...s.byYear].sort((a, b) => b.n - a.n)[0];
 // 年表：古い順に年で区切る。行が多いときは最新の200行（数は年ごとの表に全部）
-const shown = s.rows.length > 200 ? s.rows.slice(-200) : s.rows;
+const shown = s.rows;
 // 画像が先：まず見るならこの6本（レビューの多い順）＋新しい作品の表紙12枚＝作品リンク18本（20本まで）。年表の行はリンクなし
 const pickIds = new Set(s.picks.map((r) => r.cid));
 const latest = s.rows.filter((r) => r.date <= TODAY && !pickIds.has(r.cid)).slice(-12).reverse();
@@ -22,6 +22,8 @@ const linked = new Set<string>();
 const byYearRows = new Map<string, typeof shown>();
 for (const r of shown) (byYearRows.get(r.date.slice(0, 4)) ?? byYearRows.set(r.date.slice(0, 4), []).get(r.date.slice(0, 4))!).push(r);
 const years = [...byYearRows.entries()].reverse(); // 新しい年を上に
+// 作品名の並びは直近10作だけ（API の文字だらけにしない＝12-12 独自性の部門会議）。古い作品は年ごとのまとめ（自前の数）
+const recentRows = [...s.rows].reverse().slice(0, 10);
 const title = `${s.name}シリーズ全${num(s.main)}作の記録｜第1作・最新作・発売の年表`;
 const description = `${s.name}は${jp(s.first)}の第1作から${num(s.main)}作（総集編を除く）。平均${s.gapAvg}日おきの発売、出演女優${num(s.actressCount)}人、${s.next ? `次の作品は${jp(s.next)}発売予定。` : `記録上の最新作は${jp(s.last)}。`}FANZAの作品データから束ねて数えた年表です。`;
 ---
@@ -40,6 +42,7 @@ const description = `${s.name}は${jp(s.first)}の第1作から${num(s.main)}作
 
   <dl class="facts">
     <div class="is-key"><dt>作品数（総集編を除く）</dt><dd>{num(s.main)}作{s.comps > 0 && <small>（総集編 {s.comps}）</small>}</dd></div>
+    {s.reviewRank && <div class="is-key"><dt>レビュー件数の累計</dt><dd>{num(s.star!.count)}件<small>（記録している{num(s.reviewPool!)}シリーズ中 {s.reviewRank}位）</small></dd></div>}
     <div class="is-key"><dt>第1作の発売</dt><dd>{jp(s.first)}</dd></div>
     <div class="is-key"><dt>{s.next ? '次の作品' : '記録上の最新作'}</dt><dd>{s.next ? <>{jp(s.next)}<small>（予約 {s.upcoming}作）</small></> : <>{jp(s.last)}<small>（{num(s.sinceLast)}日前）</small></>}</dd></div>
     <div><dt>続いている長さ</dt><dd>{span(s.spanDays)}</dd></div>
@@ -73,29 +76,23 @@ const description = `${s.name}は${jp(s.first)}の第1作から${num(s.main)}作
     </>
   )}
 
-  <h2>全作品の年表</h2>
-  {s.rows.length > shown.length && <p class="muted small">新しい{shown.length}作を載せています（第1作〜第{num(s.rows.length - shown.length)}作は年ごとの本数に入っています）。</p>}
+  <h2>直近の{recentRows.length}作</h2>
   <ul class="tl">
-    {years.slice(0, 2).map(([year, rows]) => (
-      <>
-        <li class="tl__year">{year}年<small>{rows.length}作</small></li>
-        {[...rows].reverse().map((r) => <TlRow work={r} link={linked.has(r.cid)} ord={`第${r.ord}作`} />)}
-      </>
-    ))}
+    {recentRows.map((r) => <TlRow work={r} link={linked.has(r.cid)} ord={`第${r.ord}作`} />)}
   </ul>
-  {years.length > 2 && (
-    <details class="older">
-      <summary>{years.at(-1)![0]}〜{years[2][0]}年の{num(years.slice(2).reduce((n, [, r]) => n + r.length, 0))}作を開く ▼</summary>
-      <ul class="tl">
-        {years.slice(2).map(([year, rows]) => (
-          <>
-            <li class="tl__year">{year}年<small>{rows.length}作</small></li>
-            {[...rows].reverse().map((r) => <TlRow work={r} ord={`第${r.ord}作`} />)}
-          </>
-        ))}
-      </ul>
-    </details>
-  )}
+
+  <h2>年ごとのまとめ（全{num(s.main)}作）</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>年</th><th>作品</th><th>第何作</th><th>出演女優</th><th>レビュー件数</th><th class="hide-sm">平均★</th></tr></thead>
+    <tbody>
+      {years.map(([year, rows]) => {
+        const cast = new Set(rows.flatMap((r) => r.actresses.map((x) => x.id)));
+        const rv = rows.reduce((n, r) => n + (r.reviews ?? 0), 0);
+        const st = rv ? rows.reduce((n, r) => n + (r.star ?? 0) * (r.reviews ?? 0), 0) / rv : null;
+        return <tr><td>{year}年</td><td>{rows.length}作</td><td>第{rows[0].ord}〜{rows.at(-1)!.ord}作</td><td>{cast.size}人</td><td>{num(rv)}件</td><td class="hide-sm">{st ? `★${st.toFixed(2)}` : '－'}</td></tr>;
+      })}
+    </tbody>
+  </table></div>
   <p class="all-link"><a class="btn btn--wide" href={seriesListUrl(s.id)} rel="sponsored nofollow noopener" target="_blank" data-placement="all_link">{s.name}の作品を FANZA で見る</a></p>
 
   <h2>出演した女優（多い順）</h2>

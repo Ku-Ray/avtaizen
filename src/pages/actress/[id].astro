@@ -72,6 +72,7 @@ const description = `${a.name}のデビュー作は${jp(a.first)}発売。出演
     <div><dt>いちばん多い年</dt><dd>{a.peak ? <>{a.peak.year}年<small>（{a.peak.n}本）</small></> : '－'}</dd></div>
     <div><dt>単体作品</dt><dd>{num(a.solo)}本<small>（{Math.round((a.solo / a.main) * 100)}%）</small></dd></div>
     <div><dt>出演したメーカー</dt><dd>{num(a.makerCount)}社</dd></div>
+    {a.reviewRank && <div class="is-key"><dt>レビュー件数の累計</dt><dd>{num(a.star!.count)}件<small>（記録している{num(a.reviewPool!)}人中 {a.reviewRank}位）</small></dd></div>}
     {a.star && <div><dt>レビューの平均</dt><dd>★{a.star.average.toFixed(2)}<small>（{num(a.star.count)}件）</small></dd></div>}
     {a.subscription > 0 && <div><dt>見放題に入っている</dt><dd>{num(a.subscription)}本</dd></div>}
   </dl>
