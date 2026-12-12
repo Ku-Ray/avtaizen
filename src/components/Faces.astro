@@ -1,0 +1,20 @@
+---
+// 女優の顔写真つき一覧（12-12 Ray「女優は文字だけでなく写真を」）。写真は DMM の女優検索のプロフィール画像
+import { actressById, photoOf } from '../lib/kiroku';
+interface Item { id?: string | null; name: string; note?: string; rank?: string }
+interface Props { items: Item[]; size?: 'sm' | 'md' }
+const { items, size = 'md' } = Astro.props as Props;
+---
+<ul class={`faces faces--${size}`}>
+  {items.map((x) => {
+    const img = photoOf(x.id);
+    const inner = (
+      <>
+        <span class="faces__ph">{img ? <img src={img} alt={x.name} width="100" height="100" loading="lazy" /> : <span class="faces__none">{x.name.slice(0, 1)}</span>}{x.rank && <span class="faces__rank">{x.rank}</span>}</span>
+        <b>{x.name}</b>
+        {x.note && <span class="faces__note">{x.note}</span>}
+      </>
+    );
+    return <li>{x.id && actressById.has(x.id) ? <a href={`/actress/${x.id}`}>{inner}</a> : <div>{inner}</div>}</li>;
+  })}
+</ul>

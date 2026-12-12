@@ -64,6 +64,14 @@ export const monthly = data.monthly;
 // 累計レビュー件数の歴代ランキング（記録している全部から・ページの無いものは名前だけ）
 export const seriesByReviews = data.series.filter((x) => x.reviewRank).sort((a, b) => a.reviewRank! - b.reviewRank!);
 export const actressesByReviews = data.actresses.filter((x) => x.reviewRank).sort((a, b) => a.reviewRank! - b.reviewRank!);
+// 女優のプロフィール写真（DMM の女優検索の画像・pics.dmm.co.jp）。無い・NOW PRINTING は出さない
+const profilePhotos: Record<string, { image?: string }> = (() => {
+  try { return JSON.parse(readFileSync(join(process.cwd(), 'data/actresses.json'), 'utf8')).actresses ?? {}; } catch { return {}; }
+})();
+export const photoOf = (id?: string | null) => {
+  const img = id ? profilePhotos[id]?.image : undefined;
+  return img && !/nowprinting|printing/i.test(img) ? img : undefined;
+};
 export const seriesById = new Map(series.map((s) => [s.id, s]));
 export const actressById = new Map(actresses.map((a) => [a.id, a]));
 

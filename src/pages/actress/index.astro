@@ -1,19 +1,15 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Faces from '../../components/Faces.astro';
 import { actresses, actressesByReviews, actressById, jp, num } from '../../lib/kiroku';
 ---
 <Base title="女優の活動の記録｜デビュー作・出演本数・最新作" description={`AV女優${actresses.length}人の活動の記録。デビュー作、年ごとの出演本数、メーカーの移り変わり、記録上の最新作と次の予約。`} crumbs={[{ name: '女優の記録' }]} pageType="other">
   <h1>女優の活動の記録</h1>
-  <p class="lead">{actresses.length}人。FANZA の人気順（直近1年の出演作から）。</p>
-  <h2>レビュー件数の累計ランキング（歴代）</h2>
-  <p class="lead">出演作（総集編を除く）に付いた FANZA のレビューの数を、デビューから全部足した順位です。AV大全が全期間を記録している{num(actressesByReviews.length)}人の中で数えています。売上の順位ではありません（FANZA は売上の数を出していません）。</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>順位</th><th>女優</th><th>レビュー件数</th><th class="hide-sm">平均★</th><th>出演作</th></tr></thead>
-    <tbody>{actressesByReviews.slice(0, 30).map((x) => <tr><td>{x.reviewRank}位</td><td>{actressById.has(x.id) ? <a href={`/actress/${x.id}`}>{x.name}</a> : x.name}</td><td>{num(x.star!.count)}件</td><td class="hide-sm">★{x.star!.average.toFixed(2)}</td><td>{num(x.main)}本</td></tr>)}</tbody>
-  </table></div>
+    <h2>レビュー件数の累計ランキング（歴代）</h2>
+  <p class="lead">出演作（総集編を除く）に付いた FANZA のレビューの数を、デビューから全部足した順位です。AV大全が全期間を記録している{num(actressesByReviews.length)}人の中で数えています。売上の順位ではありません。</p>
+  <Faces items={actressesByReviews.slice(0, 30).map((x) => ({ id: x.id, name: x.name, rank: `${x.reviewRank}位`, note: `${num(x.star!.count)}件・★${x.star!.average.toFixed(2)}` }))} />
 
-  <h2>人気順（直近1年）</h2>
-  <ul class="idx">
-    {actresses.map((a) => <li><a href={`/actress/${a.id}`}><b>{a.name}</b><span>デビュー {jp(a.first).slice(0, 5)}・出演{num(a.main)}本・{a.next ? '次の予約あり' : `最新作 ${jp(a.last).replace(/日$/, '日')}`}</span></a></li>)}
-  </ul>
+  <h2>いま人気の{actresses.length}人</h2>
+  <p class="lead">FANZA の人気順（直近1年の出演作から）。顔を押すと活動の記録。</p>
+  <Faces items={actresses.map((a) => ({ id: a.id, name: a.name, note: `${a.first.slice(0, 4)}年デビュー・${num(a.main)}本${a.next ? '・予約あり' : ''}` }))} />
 </Base>

@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Bars from '../components/Bars.astro';
 import Cover from '../components/Cover.astro';
+import Faces from '../components/Faces.astro';
 import { series, actresses, debutMonths, hakusho, monthly, jp, ym, num, TODAY } from '../lib/kiroku';
 import { SITE } from '../site';
 const lastH = hakusho.at(-1)!;
@@ -30,6 +31,6 @@ const nextSeries = series.filter((s) => s.next).sort((a, b) => a.next!.localeCom
   <p><a href="/series">シリーズの系譜（{series.length}本）→</a></p>
 
   <h2>女優の活動の記録</h2>
-  <ul class="idx">{actresses.slice(0, 12).map((a) => <li><a href={`/actress/${a.id}`}><b>{a.name}</b><span>デビュー {jp(a.first).slice(0, 5)}・出演{num(a.main)}本</span></a></li>)}</ul>
+  <Faces items={actresses.slice(0, 12).map((a) => ({ id: a.id, name: a.name, note: `${a.first.slice(0, 4)}年デビュー・${num(a.main)}本` }))} />
   <p><a href="/actress">女優の記録（{actresses.length}人）→</a></p>
 </Base>

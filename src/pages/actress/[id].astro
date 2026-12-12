@@ -2,6 +2,7 @@
 // 女優の活動の記録：デビュー作・名義・メーカーの移り変わり・年ごとの本数（図）・記録上の最新作と次の予約・よく組む人
 // 引退は言い切らない（ブリーフ §3-2・§7）。事実だけ：「記録上の最新作」「次の予約」「最後の発売から◯日」
 import Base from '../../layouts/Base.astro';
+import Faces from '../../components/Faces.astro';
 import Cover from '../../components/Cover.astro';
 import Bars from '../../components/Bars.astro';
 import Live from '../../components/Live.astro';
@@ -107,7 +108,7 @@ const description = `${a.name}のデビュー作は${jp(a.first)}発売。出演
   {a.costars.length > 0 && (
     <>
       <h3>よく共演する女優</h3>
-      <ul class="chips">{a.costars.map((c) => <li>{actressById.has(c.id!) ? <a href={`/actress/${c.id}`}>{c.name}</a> : c.name}<span>{c.n}本</span></li>)}</ul>
+      <Faces size="sm" items={a.costars.map((c) => ({ id: c.id, name: c.name, note: `${c.n}本` }))} />
     </>
   )}
   {a.series.length > 0 && (

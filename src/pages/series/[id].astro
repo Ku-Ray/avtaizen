@@ -2,6 +2,7 @@
 // シリーズの系譜：束ねた全作品の年表・何作目・発売の間隔・出演女優の移り変わり・監督・平均★。図＝年ごとの発売本数
 // 束ね（名寄せ）は scripts/kiroku.mjs：名前を整えて含まれる＋メーカー（同じ会社を含む）が重なるものだけ
 import Base from '../../layouts/Base.astro';
+import Faces from '../../components/Faces.astro';
 import Cover from '../../components/Cover.astro';
 import Bars from '../../components/Bars.astro';
 import TlRow from '../../components/TlRow.astro';
@@ -97,7 +98,7 @@ const description = `${s.name}は${jp(s.first)}の第1作から${num(s.main)}作
 
   <h2>出演した女優（多い順）</h2>
   {s.actresses.length > 0 ? (
-    <ul class="chips">{s.actresses.map((x) => <li>{actressById.has(x.id!) ? <a href={`/actress/${x.id}`}>{x.name}</a> : x.name}<span>{x.n}作</span></li>)}</ul>
+    <Faces size="sm" items={s.actresses.map((x) => ({ id: x.id, name: x.name, note: `${x.n}作` }))} />
   ) : <p class="muted">女優名の記載がある作品はありません。</p>}
   {s.directors.length > 0 && (
     <>
