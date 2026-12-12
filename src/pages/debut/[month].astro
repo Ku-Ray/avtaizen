@@ -1,0 +1,83 @@
+---
+// 月別の新人デビュー：FANZA の「デビュー作品」のジャンルで、その女優の記録上いちばん古い出演作のもの（単体）
+// 人数・メーカー別・前月比・その後の出演本数と次の予約（記録から計算）
+import Base from '../../layouts/Base.astro';
+import Hero from '../../components/Hero.astro';
+import Bars from '../../components/Bars.astro';
+import { debutMonths, actressById, workUrl, sampleUrl, jp, ym, num, diff, TODAY, type DebutMonth } from '../../lib/kiroku';
+
+export function getStaticPaths() {
+  return debutMonths.map((m) => ({ params: { month: m.month }, props: { m } }));
+}
+const { m } = Astro.props as { m: DebutMonth };
+const hero = m.rows.find((r) => r.cid === m.hero);
+const future = m.month >= TODAY.slice(0, 7);
+const heights = m.rows.map((r) => Number(r.actress.height)).filter((h) => h > 0);
+const avgHeight = heights.length ? Math.round((heights.reduce((s, h) => s + h, 0) / heights.length) * 10) / 10 : null;
+const withMore = m.rows.filter((r) => r.after > 0 || r.nextDate).length;
+const LINKS = 19;
+const linked = new Set([...(hero ? [hero.cid] : []), ...m.rows.filter((r) => r.cid !== hero?.cid).slice(0, LINKS).map((r) => r.cid)]);
+const i = debutMonths.findIndex((x) => x.month === m.month);
+const prevM = debutMonths[i - 1];
+const nextM = debutMonths[i + 1];
+const title = `${ym(m.month)}にAVデビューした新人 ${m.count}人｜デビュー作の一覧`;
+const description = `${ym(m.month)}にFANZAでデビュー作が${future ? '発売される（予定を含む）' : '発売された'}新人は${m.count}人${m.prev != null ? `（前の月 ${m.prev}人）` : ''}。メーカー別の人数、身長、デビュー後の出演本数と次の予約を記録から数えた一覧です。`;
+---
+<Base title={title} description={description} crumbs={[{ name: '新人デビュー', path: '/debut' }, { name: ym(m.month) }]} image={hero?.image} pageType="debut">
+  <h1>{ym(m.month)} AVデビューした新人 {m.count}人</h1>
+  <p class="lead">FANZA の「デビュー作品」で、その女優の記録上いちばん古い出演作のもの（単体作品）を数えています（{jp(TODAY)} 時点{future ? '・発売前の予約を含む' : ''}）。</p>
+
+  <dl class="facts">
+    <div class="is-key"><dt>デビューした人数</dt><dd>{m.count}人</dd></div>
+    <div><dt>前の月から</dt><dd style="font-size:15px">{m.prev != null ? diff(m.count, m.prev) : '－'}</dd></div>
+    <div><dt>デビュー作を出したメーカー</dt><dd>{m.makers.length}社</dd></div>
+    <div><dt>いちばん多いメーカー</dt><dd style="font-size:15px">{m.makers[0].name}<small>（{m.makers[0].n}人）</small></dd></div>
+    {avgHeight && <div><dt>身長の平均</dt><dd>{avgHeight}cm<small>（{heights.length}人）</small></dd></div>}
+    {!future && <div><dt>2本目以降が出ている・予約あり</dt><dd>{withMore}人<small>（{Math.round((withMore / m.count) * 100)}%）</small></dd></div>}
+  </dl>
+
+  {hero && <Hero work={hero} label={`${ym(m.month)}のデビューで人気がいちばん上（FANZA の人気順）`} facts={[`${hero.actress.name}・${hero.maker}`, hero.after > 0 ? `デビュー後の出演 ${hero.after}本` : hero.nextDate ? `次の作品 ${jp(hero.nextDate)}` : ''].filter(Boolean)} />}
+
+  <h2>月ごとのデビュー人数</h2>
+  <Bars caption="月ごとの新人デビューの人数（記録の月だけ・濃い色がこの月）" unit="人" bars={debutMonths.map((x) => ({ label: `${Number(x.month.slice(5))}月`, value: x.count, on: x.month === m.month, future: x.month > TODAY.slice(0, 7) }))} />
+
+  <h2>メーカー別の人数</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>メーカー</th><th class="n">人数</th></tr></thead>
+      <tbody>{m.makers.map((x) => <tr><td>{x.name}</td><td class="n">{x.n}</td></tr>)}</tbody>
+    </table>
+  </div>
+
+  <h2>デビュー作の一覧（発売日順）</h2>
+  <div class="table-wrap">
+    <table class="debut">
+      <thead><tr><th>発売日</th><th>女優・メーカー</th><th class="n">その後</th><th></th></tr></thead>
+      <tbody>
+        {m.rows.map((r) => (
+          <tr>
+            <td class="n">{Number(r.date.slice(5, 7))}/{Number(r.date.slice(8, 10))}</td>
+            <td>
+              <b>{actressById.has(r.actress.id) ? <a href={`/actress/${r.actress.id}`}>{r.actress.name}</a> : r.actress.name}</b>
+              <span class="muted small">{[r.actress.height ? `${r.actress.height}cm` : '', r.actress.cup ? `${r.actress.cup}カップ` : ''].filter(Boolean).join('・')}</span>
+              <br /><span class="small">{r.maker}</span>
+              {r.nextDate && <><br /><span class="tag tag--next">次の作品 {jp(r.nextDate).replace(/^\d+年/, '')}</span></>}
+            </td>
+            <td class="n">{r.date > TODAY ? '－' : `${r.after}本`}</td>
+            <td class="small" style="white-space:nowrap">{linked.has(r.cid) ? (
+              <>
+                {!r.school && sampleUrl(r.movie) && <button type="button" class="btn btn--sub small" style="padding:2px 8px" data-sample-src={sampleUrl(r.movie)} data-href={workUrl(r.cid)} data-title={r.title}>▶</button>}
+                <a href={workUrl(r.cid)} rel="sponsored nofollow noopener" target="_blank" data-placement="card">FANZA</a>
+              </>
+            ) : ''}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <nav class="btns" style="margin-top:20px">
+    {prevM && <a class="btn btn--sub" href={`/debut/${prevM.month}`}>← {ym(prevM.month)}（{prevM.count}人）</a>}
+    {nextM && <a class="btn btn--sub" href={`/debut/${nextM.month}`}>{ym(nextM.month)}（{nextM.count}人）→</a>}
+  </nav>
+  <p class="note">FANZA で配信中の作品だけを数えています。「その後の出演」はデビュー作より後に発売された出演作（総集編を除く）の本数です。</p>
+</Base>

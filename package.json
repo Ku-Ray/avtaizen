@@ -6,10 +6,14 @@
     "dev": "astro dev",
     "fetch": "node --env-file=.env scripts/fetch.mjs daily",
     "fetch:full": "node --env-file=.env scripts/fetch.mjs full",
-    "build": "node scripts/lint-src.mjs && astro build && node scripts/sitemap.mjs && node scripts/lint-dist.mjs && node scripts/count.mjs",
-    "preview": "astro preview"
+    "build": "node scripts/kiroku.mjs && node scripts/lint-src.mjs && astro build && node scripts/sitemap.mjs && node scripts/lint-dist.mjs",
+    "preview": "astro preview",
+    "build:only": "node scripts/lint-src.mjs && astro build && node scripts/sitemap.mjs && node scripts/lint-dist.mjs"
   },
   "dependencies": {
     "astro": "7.4.4"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
   }
 }

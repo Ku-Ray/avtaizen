@@ -1,0 +1,14 @@
+// Cloudflare Workers：静的アセット（dist）だけ（12-12〜「つながりと記録」・AV番付と同じ型・スクリプトなし＝無料・上限なし）
+// /actress/1075010 → dist/actress/1075010.html（拡張子なしで開くのは html_handling）
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "avtaizen",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

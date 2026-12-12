@@ -1,5 +1,6 @@
 ---
-// 全ページの枠。フッターの3つ（PR表記・18歳未満のお断り・FANZA Webサービスのクレジット）は scripts/lint-dist.mjs が全ページで確かめる
+// 全ページの枠（12-12〜「つながりと記録」：白地・図鑑・年表の見た目。AV番付〔黒×赤〕と見た目を分ける）
+// フッターの3つ（PR表記・18歳未満のお断り・FANZA Webサービスのクレジット）は scripts/lint-dist.mjs が全ページで確かめる
 import { SITE } from '../site';
 import '../styles/global.css';
 
@@ -9,42 +10,33 @@ interface Props {
   description: string;
   crumbs?: Crumb[];
   image?: string;
+  pageType: 'series' | 'actress' | 'debut' | 'hakusho' | 'top' | 'other';
   noindex?: boolean;
 }
-const { title, description, crumbs = [], image, noindex = false } = Astro.props as Props;
+const { title, description, crumbs = [], image, pageType, noindex = false } = Astro.props as Props;
 const canonical = new URL(Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/'), SITE.url).href;
-const fullTitle = Astro.url.pathname === '/' ? `${SITE.fullName}｜品番で探すFANZAのAVカタログ` : `${title}｜${SITE.name}`;
+const fullTitle = /^\/(index(\.html)?)?$/.test(Astro.url.pathname) ? `${SITE.fullName}｜AVのシリーズと女優の記録` : `${title}｜${SITE.name}`;
 const breadcrumbLd = crumbs.length
   ? JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [{ name: 'トップ', path: '/' }, ...crumbs].map((crumb, index) => ({
-        '@type': 'ListItem',
-        position: index + 1,
-        name: crumb.name,
+        '@type': 'ListItem', position: index + 1, name: crumb.name,
         ...(crumb.path ? { item: new URL(crumb.path, SITE.url).href } : {}),
       })),
     })
   : '';
 const NAV = [
-  ['/upcoming', '発売予定'],
-  ['/new', '新作'],
-  ['/ranking', '人気'],
-  ['/sale', 'セール'],
-  ['/amateur', '素人'],
-  ['/comic', '漫画'],
-  ['/anime', 'アニメ'],
-  ['/cheap', '300円以下'],
-  ['/actress', '女優'],
-  ['/maker', 'メーカー'],
-  ['/genre', 'ジャンル'],
+  ['/series', 'シリーズの系譜'],
+  ['/actress', '女優の記録'],
+  ['/debut', '新人デビュー'],
+  ['/hakusho', '白書'],
 ];
 ---
 <!doctype html>
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <script is:inline>if (/Windows/.test(navigator.userAgent)) document.documentElement.classList.add('win-yu');</script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
@@ -58,8 +50,7 @@ const NAV = [
     <link rel="icon" href="/favicon.png" type="image/png" sizes="96x96" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://pics.dmm.co.jp" />
-    <link rel="alternate" type="application/rss+xml" title="新作（RSS）" href="/feed.xml" />
-    <!-- GA4（12-08）。イベント：fanza_click（キーイベント）・sample_play・code_search・page_not_found。送るのは下の script -->
+    <!-- GA4。イベント：fanza_click（placement＝hero/card/timeline/all_link/subscription/live・page_type）・sample_play -->
     <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-N945G0G9R5"></script>
     <script is:inline>
       window.dataLayer = window.dataLayer || [];
@@ -69,215 +60,77 @@ const NAV = [
     </script>
     {breadcrumbLd && <script type="application/ld+json" set:html={breadcrumbLd} />}
   </head>
-  <body>
-    <header class="site-header">
-      <div class="wrap site-header__in">
-        <a class="logo" href="/" aria-label={SITE.fullName}>
-          <img src="/logo.png" alt="AV大全 -AV TAIZEN-" width="526" height="132" />
-        </a>
-        <form class="code-search" action="/search" method="get" data-code-search>
-          <input name="q" type="search" placeholder="品番で探す（例 SSIS-001）" aria-label="品番" autocomplete="off" />
-          <button type="submit">検索</button>
-        </form>
+  <body data-page-type={pageType}>
+    <header class="hd">
+      <div class="wrap hd__in">
+        <a class="brand" href="/"><span class="brand__mark">大全</span><span class="brand__name">AV大全<small>シリーズと女優の記録</small></span></a>
+        <nav class="nav" aria-label="メニュー">
+          {NAV.map(([href, label]) => <a href={href} aria-current={Astro.url.pathname.startsWith(href) ? 'page' : undefined}>{label}</a>)}
+        </nav>
       </div>
-      <nav class="site-nav" aria-label="メニュー">
-        <div class="wrap site-nav__in">
-          {NAV.map(([path, name]) => <a href={path} aria-current={Astro.url.pathname.replace(/\.html$/, '') === path ? 'page' : undefined}>{name}</a>)}
-        </div>
-      </nav>
     </header>
     {crumbs.length > 0 && (
-      <nav class="wrap crumbs" aria-label="パンくずリスト">
+      <nav class="wrap crumbs" aria-label="パンくず">
         <a href="/">トップ</a>
-        {crumbs.map((crumb) => (<><span aria-hidden="true">›</span>{crumb.path ? <a href={crumb.path}>{crumb.name}</a> : <span>{crumb.name}</span>}</>))}
+        {crumbs.map((crumb) => (crumb.path ? <a href={crumb.path}>{crumb.name}</a> : <span>{crumb.name}</span>))}
       </nav>
     )}
     <main class="wrap main">
       <slot />
     </main>
-    <footer class="site-footer">
+    <footer class="ft">
       <div class="wrap">
-        <p class="site-footer__pr">PR｜当サイトはアフィリエイト広告を利用しています。作品の購入・視聴はFANZA（DMM）のサイトで行います。</p>
+        <p class="ft__pr">PR｜当サイトはアフィリエイト広告を利用しています。作品の購入・視聴はFANZA（DMM）のサイトで行います。</p>
         <p>18歳未満のかたはご利用いただけません。</p>
-        <p class="site-footer__links"><a href="/about">このサイトについて</a><a href="/privacy">プライバシーポリシー</a></p>
-        <p class="site-footer__credit"><a href="https://affiliate.dmm.com/api/" rel="nofollow noopener" target="_blank">Powered by FANZA Webサービス</a></p>
-        <p class="site-footer__copy">© {SITE.fullName}</p>
+        <p class="ft__links"><a href="/about">このサイトについて・記録の作り方</a><a href="/privacy">プライバシーポリシー</a></p>
+        <p class="ft__credit"><a href="https://affiliate.dmm.com/api/" rel="nofollow noopener" target="_blank">Powered by FANZA Webサービス</a></p>
+        <p class="ft__copy">© {SITE.fullName}</p>
       </div>
     </footer>
-    {/* サンプルのモーダル：data-sample-src の付いたボタンを押すと、FANZA 公式のプレイヤーをページ内で開く。下にサンプル画像と FANZA のボタン */}
-    <div class="sample-modal" id="sample-modal" hidden>
-      <div class="sample-modal__box" role="dialog" aria-modal="true" aria-label="サンプル">
-        <button type="button" class="sample-modal__close" aria-label="閉じる">×</button>
-        <p class="sample-modal__title"></p>
-        <div class="sample-modal__frame"></div>
-        <p class="sample-modal__hint"></p>
-        <a class="sample-modal__cta" target="_blank" rel="sponsored nofollow noopener"></a>
+    <div class="modal" id="sample-modal" hidden>
+      <div class="modal__box" role="dialog" aria-modal="true" aria-label="サンプル動画">
+        <button type="button" class="modal__close" aria-label="閉じる">×</button>
+        <p class="modal__title"></p>
+        <div class="modal__frame"></div>
+        <a class="modal__cta" target="_blank" rel="sponsored nofollow noopener">続きを FANZA で見る</a>
       </div>
     </div>
     <script is:inline>
       (function () {
-        // サンプルのモーダル（動画は DMM のプレイヤー。最初は iframe を置かず、押したときに読み込む）
+        var type = document.body.getAttribute('data-page-type');
         var modal = document.getElementById('sample-modal');
-        var frameBox = modal.querySelector('.sample-modal__frame');
-        var cta = modal.querySelector('.sample-modal__cta');
-        function close() { modal.hidden = true; frameBox.innerHTML = ''; document.documentElement.classList.remove('is-modal'); }
+        var frameBox = modal.querySelector('.modal__frame');
+        var cta = modal.querySelector('.modal__cta');
+        var played = 0;
+        function close() { modal.hidden = true; frameBox.innerHTML = ''; }
         document.addEventListener('click', function (event) {
-          var target = event.target;
-          var button = target.closest && target.closest('[data-sample-src]');
-          if (button) {
+          var t = event.target;
+          var sample = t.closest && t.closest('[data-sample-src]');
+          if (sample) {
             event.preventDefault();
-            var nodes = [];
-            if (button.dataset.sampleSrc) {
-              var frame = document.createElement('iframe');
-              frame.src = button.dataset.sampleSrc;
-              frame.title = (button.dataset.sampleTitle || '') + ' のサンプル動画';
-              frame.allow = 'autoplay; fullscreen';
-              frame.setAttribute('allowfullscreen', '');
-              nodes.push(frame);
-            }
-            var stills = (button.dataset.sampleImages || '').split(' ').filter(Boolean);
-            for (var n = 1; button.dataset.sampleBase && n <= Number(button.dataset.sampleCount || 0); n++) stills.push(button.dataset.sampleBase + n + '.jpg');
-            if (stills.length) {
-              var strip = document.createElement('div');
-              strip.className = 'sample-modal__stills' + (button.dataset.sampleSrc ? '' : ' is-only');
-              stills.forEach(function (src) { var img = document.createElement('img'); img.src = src; img.alt = ''; img.decoding = 'async'; strip.appendChild(img); });
-              nodes.push(strip);
-            }
-            frameBox.replaceChildren.apply(frameBox, nodes);
-            modal.querySelector('.sample-modal__hint').textContent = button.dataset.sampleSrc ? '▶ を押すと再生（FANZA公式のサンプル・無料）。下はサンプル画像' : 'FANZA公式のサンプル画像（無料）。横にスクロール';
-            modal.querySelector('.sample-modal__title').textContent = button.dataset.sampleTitle || '';
-            cta.href = button.dataset.sampleHref || '#';
-            cta.textContent = button.dataset.sampleCta || 'FANZAで見る';
+            var frame = document.createElement('iframe');
+            frame.src = sample.getAttribute('data-sample-src');
+            frame.allow = 'autoplay; fullscreen';
+            frame.setAttribute('allowfullscreen', '');
+            frameBox.innerHTML = '';
+            frameBox.appendChild(frame);
+            modal.querySelector('.modal__title').textContent = sample.getAttribute('data-title') || '';
+            cta.href = sample.getAttribute('data-href');
+            cta.setAttribute('data-placement', 'sample');
+            cta.classList.remove('is-glow');
+            setTimeout(function () { cta.classList.add('is-glow'); }, 8000);
             modal.hidden = false;
-            document.documentElement.classList.add('is-modal');
+            played = Date.now();
+            if (window.gtag) gtag('event', 'sample_play', { page_type: type });
             return;
           }
-          if (!modal.hidden && (target === modal || (target.closest && target.closest('.sample-modal__close')))) close();
-          // 作品ページのサンプル動画（画像の位置にそのまま読み込む）
-          var play = target.closest && target.closest('[data-sample-play]');
-          var box = play && document.querySelector('.sample-video[data-src]');
-          if (box) {
-            if (!box.classList.contains('is-playing')) {
-              var video = document.createElement('iframe');
-              video.src = box.dataset.src || '';
-              video.title = box.dataset.title || 'サンプル動画';
-              video.allow = 'autoplay; fullscreen';
-              video.setAttribute('allowfullscreen', '');
-              box.replaceChildren(video);
-              box.classList.add('is-playing');
-              document.querySelectorAll('[data-sample-play]').forEach(function (el) { if (!box.contains(el)) el.hidden = true; });
-            }
-            if (!box.contains(play)) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-          // 並べ替え（作品カードの並び）
-          var sort = target.closest && target.closest('.sort-bar button[data-sort]');
-          if (sort) {
-            var bar = sort.parentElement, grid = bar.nextElementSibling, key = sort.dataset.sort;
-            var tiles = Array.prototype.slice.call(grid.children);
-            tiles.sort(function (a, b) {
-              if (key === 'date') return (b.dataset.date || '').localeCompare(a.dataset.date || '');
-              if (key === 'price') return Number(a.dataset.price || 1e9) - Number(b.dataset.price || 1e9);
-              if (key === 'off') return Number(b.dataset.off || 0) - Number(a.dataset.off || 0);
-              return Number(b.dataset.review || 0) - Number(a.dataset.review || 0);
-            });
-            tiles.forEach(function (tile) { grid.appendChild(tile); });
-            bar.querySelectorAll('button').forEach(function (other) { other.setAttribute('aria-pressed', String(other === sort)); });
+          if (t === modal || (t.closest && t.closest('.modal__close'))) { close(); return; }
+          var link = t.closest && t.closest('a[data-placement]');
+          if (link && window.gtag) {
+            gtag('event', 'fanza_click', { placement: link.getAttribute('data-placement'), page_type: type, after_sample: played && Date.now() - played < 30000 ? 'yes' : 'no' });
           }
         });
-        document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !modal.hidden) close(); });
-        // セールの残り時間（API の終了日時から数える）。48時間を切ったら時間・分で出す。過ぎたら割引の表示も消す
-        function tick() {
-          var now = Date.now();
-          document.querySelectorAll('[data-end]').forEach(function (el) {
-            var left = Date.parse(el.dataset.end) - now;
-            if (left <= 0) {
-              var row = el.closest('.deal, .rank-row__price');
-              if (row) row.querySelectorAll('.deal__off, .deal__min').forEach(function (badge) { badge.remove(); });
-              el.textContent = 'セール終了'; el.classList.add('is-over'); el.removeAttribute('data-end'); return;
-            }
-            if (!el.classList.contains('deal__end')) return;
-            var h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
-            el.textContent = h < 48 ? '残り' + h + '時間' + String(m).padStart(2, '0') + '分' : 'あと' + Math.ceil(left / 86400000) + '日';
-            el.classList.toggle('is-urgent', h < 24);
-          });
-          // 作品ページの「セールは◯まで」：過ぎたら消す
-          document.querySelectorAll('[data-sale-end]').forEach(function (el) { if (Date.parse(el.dataset.saleEnd) <= now) el.remove(); });
-        }
-        tick();
-        setInterval(tick, 30000);
-        // スマホ下の固定バー：ページの中の FANZA ボタンが見えている間は隠す
-        var sticky = document.querySelector('.sticky-bar');
-        if (sticky && window.IntersectionObserver) {
-          var shown = new Set();
-          var watch = new IntersectionObserver(function (entries) {
-            entries.forEach(function (e) { if (e.isIntersecting) shown.add(e.target); else shown.delete(e.target); });
-            sticky.classList.toggle('is-away', shown.size > 0);
-          });
-          document.querySelectorAll('.work-hero__actions, .work-buy').forEach(function (el) { watch.observe(el); });
-        }
-      })();
-    </script>
-    <script>
-      // 品番の検索：入れた品番をそのまま作品ページの URL にして開く（例 SSIS001・ssis-001 → /works/ssis-001）
-      document.addEventListener('submit', (event) => {
-        const form = (event.target as Element).closest<HTMLFormElement>('[data-code-search]');
-        if (!form) return;
-        const raw = new FormData(form).get('q')?.toString().trim().toLowerCase() ?? '';
-        const match = raw.replace(/\s+/g, '').match(/^(?:\d*)([a-z]+)-?0*(\d+)([a-z]*)$/);
-        if (!match) return; // 品番の形でなければ /search（検索の説明ページ）へ
-        event.preventDefault();
-        location.href = `/works/${match[1]}-${match[2].padStart(3, '0')}${match[3]}`;
-      });
-    </script>
-    <script is:inline>
-      // GA4 のイベント（12-08）。パラメータ名は GA4 のカスタム定義と同じ（cid は GA4 の予約語なので work_cid）：placement・page_type・work_cid・dest・sample_kind・search_hit
-      (function () {
-        if (typeof gtag !== 'function') return;
-        var path = location.pathname.replace(/\.html$/, '');
-        var pageType = /^\/works\//.test(path) ? '作品' : /^\/actress\//.test(path) ? '女優'
-          : /^\/(maker|label|series|genre|date)\//.test(path) ? '一覧' : path === '/' ? 'トップ' : '入口ほか';
-        var pageCid = pageType === '作品' ? path.split('/')[2] : '';
-        var lastSampleCid = '';
-        if (document.title.indexOf('ページが見つかりません') === 0) gtag('event', 'page_not_found', { page_type: '404', search_term: path });
-        var PLACES = [['sample-modal__cta', 'サンプルの中'], ['zero-path__btn', '安く観る道'], ['offer-chip--first', '初めての方'],
-          ['sticky-bar', '下の固定バー'], ['work-buy', '作品の下のボタン'], ['work-hero__cta', '作品の主ボタン'], ['work-tile', 'カード'], ['rank-row', 'ランキング'],
-          ['hero-slide--ad', 'カルーセル'], ['live-band', '女優ページの帯'], ['lo__btn', 'ライブ枠のボタン'], ['lo__banner', 'ライブ枠のバナー']];
-        function place(a) {
-          for (var i = 0; i < PLACES.length; i++) if (a.closest('.' + PLACES[i][0]) || a.classList.contains(PLACES[i][0])) return PLACES[i][1];
-          return 'その他';
-        }
-        function cidOf(a) {
-          if (a.closest('.sample-modal')) return lastSampleCid || pageCid;
-          if (a.closest('.work-hero, .work-buy, .sticky-bar, .offer-chips')) return pageCid;
-          var box = a.closest('.work-tile, .rank-row, article, li');
-          var link = box && box.querySelector('a[href^="/works/"]');
-          return link ? link.getAttribute('href').split('/')[2].replace(/\.html$/, '') : pageCid;
-        }
-        document.addEventListener('click', function (event) {
-          var a = event.target.closest && event.target.closest('a[rel~="sponsored"]');
-          if (a) {
-            var lurl = '';
-            try { lurl = new URL(a.href).searchParams.get('lurl') || ''; } catch (e) {}
-            gtag('event', 'fanza_click', { placement: place(a), page_type: pageType, work_cid: cidOf(a),
-              dest: /monthly/.test(lurl) ? '見放題' : /live/.test(lurl) ? 'ライブチャット' : '作品', transport_type: 'beacon' });
-            return;
-          }
-          var s = event.target.closest && event.target.closest('[data-sample-src], [data-sample-play]');
-          if (s) {
-            var sbox = s.closest('.work-tile, .rank-row, article, li');
-            var link = sbox && sbox.querySelector('a[href^="/works/"]');
-            lastSampleCid = s.hasAttribute('data-sample-play') ? pageCid : (link ? link.getAttribute('href').split('/')[2].replace(/\.html$/, '') : '');
-            gtag('event', 'sample_play', { page_type: pageType, placement: s.hasAttribute('data-sample-play') ? '作品ページ' : 'カード', work_cid: lastSampleCid,
-              sample_kind: (s.hasAttribute('data-sample-play') || s.getAttribute('data-sample-src')) ? '動画' : '画像だけ' });
-          }
-        }, true);
-        document.addEventListener('submit', function (event) {
-          var form = event.target.closest && event.target.closest('[data-code-search]');
-          if (!form) return;
-          var q = (new FormData(form).get('q') || '').toString().trim();
-          gtag('event', 'code_search', { search_term: q, page_type: pageType,
-            search_hit: /^\d*[a-z]+-?\d+[a-z]*$/i.test(q.replace(/\s+/g, '')) ? '品番の形' : '品番でない', transport_type: 'beacon' });
-        }, true);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) close(); });
       })();
     </script>
   </body>

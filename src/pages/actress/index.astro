@@ -1,21 +1,11 @@
 ---
-// 女優の一覧（直近1年の出演本数の多い順・上位600人）。全員は作品ページからたどれる
 import Base from '../../layouts/Base.astro';
-import { actresses } from '../../lib/data';
-import { rowsWith } from '../../lib/kana';
-const list = [...actresses.values()].sort((a, b) => b.works.length - a.works.length || (a.ruby ?? '').localeCompare(b.ruby ?? '')).slice(0, 600);
+import { actresses, jp, num } from '../../lib/kiroku';
 ---
-<Base title="AV女優一覧（出演本数の多い順）" description={`FANZAで直近1年に出演作のあるAV女優${actresses.size.toLocaleString()}人のうち、出演本数の多い順に600人を掲載。名前から出演作品の一覧と発売予定へ。`} crumbs={[{ name: '女優' }]}>
-  <h1 class="page-title">AV女優一覧</h1>
-  <p class="page-lead">直近1年の出演本数の多い順。全{actresses.size.toLocaleString()}人</p>
-  <section class="section">
-    <h2>50音から探す</h2>
-    <div class="chips">{rowsWith([...actresses.values()].map((group) => group.ruby)).map((row) => <a href={`/actress/gyo/${row.key}`}>{row.name}</a>)}</div>
-  </section>
-  <section class="section">
-    <h2>出演本数の多い順（600人）</h2>
-    <ol class="names">
-      {list.map((group) => <li><a href={`/actress/${group.id}`}>{group.name}</a><small>{group.works.length}本</small></li>)}
-    </ol>
-  </section>
+<Base title="女優の活動の記録｜デビュー作・出演本数・最新作" description={`AV女優${actresses.length}人の活動の記録。デビュー作、年ごとの出演本数、メーカーの移り変わり、記録上の最新作と次の予約。`} crumbs={[{ name: '女優の記録' }]} pageType="other">
+  <h1>女優の活動の記録</h1>
+  <p class="lead">{actresses.length}人。FANZA の人気順（直近1年の出演作から）。</p>
+  <ul class="idx">
+    {actresses.map((a) => <li><a href={`/actress/${a.id}`}><b>{a.name}</b><span>デビュー {jp(a.first).slice(0, 5)}・出演{num(a.main)}本・{a.next ? '次の予約あり' : `最新作 ${jp(a.last).replace(/日$/, '日')}`}</span></a></li>)}
+  </ul>
 </Base>

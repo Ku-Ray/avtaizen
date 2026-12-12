@@ -1,25 +1,7 @@
 ---
-// 見つからないページ。品番の URL で作品が無いとき（カタログは直近1年＋発売予定）はその旨を出す
 import Base from '../layouts/Base.astro';
 ---
-<Base title="ページが見つかりません" description="お探しのページは見つかりませんでした。" noindex>
-  <div class="prose">
-    <h1 class="page-title">ページが見つかりません</h1>
-    <p data-code-miss hidden>品番 <b data-code></b> の作品は、このカタログ（直近1年に発売された作品と発売予定の作品）にはありません。品番の打ち間違いがないか確かめてください。</p>
-    <p>品番で探す：</p>
-    <form class="code-search" action="/search" method="get" data-code-search style="max-width:420px;margin:0 0 16px">
-      <input name="q" type="search" placeholder="例 SSIS-001" aria-label="品番" />
-      <button type="submit">検索</button>
-    </form>
-    <p><a href="/">トップへ戻る</a></p>
-  </div>
-  <script>
-    // 大文字の品番（/works/NHDTC-271）は小文字の URL へ
-    if (/^\/works\/.*[A-Z]/.test(location.pathname)) location.replace(location.pathname.toLowerCase());
-    const match = location.pathname.match(/^\/works\/([a-z]+-\d+[a-z]*)$/);
-    if (match) {
-      document.querySelector('[data-code]')!.textContent = match[1].toUpperCase();
-      (document.querySelector('[data-code-miss]') as HTMLElement).hidden = false;
-    }
-  </script>
+<Base title="ページが見つかりません" description="お探しのページは見つかりませんでした。" pageType="other" noindex>
+  <h1>ページが見つかりません</h1>
+  <p><a href="/series">シリーズの系譜</a>・<a href="/actress">女優の記録</a>・<a href="/debut">新人デビュー</a>・<a href="/hakusho">白書</a>から探してください。</p>
 </Base>

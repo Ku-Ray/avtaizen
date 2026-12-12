@@ -1,0 +1,12 @@
+---
+import Base from '../../layouts/Base.astro';
+import Bars from '../../components/Bars.astro';
+import { hakusho, monthly, ym, num } from '../../lib/kiroku';
+const list = [...hakusho].reverse();
+---
+<Base title="AV白書｜毎月の新作本数・VR・新人・価格の記録" description="FANZAで毎月発売されたAVの本数、メーカー別、VRの割合、新人デビュー、価格の中央値を数えた月次の記録。" crumbs={[{ name: '白書' }]} pageType="other">
+  <h1>AV白書</h1>
+  <p class="lead">FANZA で毎月発売された作品を数えた月次の記録です。</p>
+  <Bars caption="月ごとの発売本数" bars={monthly.map((x) => ({ label: `${x.month.slice(2, 4)}/${Number(x.month.slice(5))}`, value: x.total }))} />
+  <ul class="idx">{list.map((h) => <li><a href={`/hakusho/${h.month}`}><b>{ym(h.month)}</b><span>新作{num(h.total)}本・VR{num(h.vr)}本・新人{h.debut}人</span></a></li>)}</ul>
+</Base>

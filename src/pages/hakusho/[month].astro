@@ -1,0 +1,68 @@
+---
+// 毎月の白書：その月に発売された作品の数・メーカー別・VR・新人・価格・見放題。前月比と図（検索より X の引用・被リンク用）
+import Base from '../../layouts/Base.astro';
+import Bars from '../../components/Bars.astro';
+import TlRow from '../../components/TlRow.astro';
+import { hakusho, monthly, actressById, jp, ym, num, diff, TODAY, type Hakusho } from '../../lib/kiroku';
+
+export function getStaticPaths() {
+  return hakusho.map((h) => ({ params: { month: h.month }, props: { h } }));
+}
+const { h } = Astro.props as { h: Hakusho };
+const p = h.prev;
+const pct = (a: number, b: number) => `${Math.round((a / b) * 1000) / 10}%`;
+const i = hakusho.findIndex((x) => x.month === h.month);
+const prevM = hakusho[i - 1];
+const nextM = hakusho[i + 1];
+const title = `AV白書 ${ym(h.month)}｜新作${num(h.total)}本・VR${num(h.vr)}本・新人${h.debut}人`;
+const description = `${ym(h.month)}にFANZAで発売されたAVは${num(h.total)}本${p ? `（前の月から${diff(h.total, p.total)}）` : ''}。メーカー別の本数、VRの割合、新人デビュー、価格の中央値、見放題の本数を数えた月次の記録です。`;
+---
+<Base title={title} description={description} crumbs={[{ name: '白書', path: '/hakusho' }, { name: ym(h.month) }]} pageType="hakusho">
+  <h1>AV白書 {ym(h.month)}</h1>
+  <p class="lead">{ym(h.month)}に発売された FANZA の動画（単品販売）を数えた記録です。{jp(TODAY)} 時点で配信中の作品だけが入っています。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>項目</th><th class="n">{ym(h.month)}</th><th class="n">前の月から</th></tr></thead>
+      <tbody>
+        <tr><td><b>発売された作品</b></td><td class="n"><b>{num(h.total)}本</b></td><td class="n">{p ? diff(h.total, p.total) : '－'}</td></tr>
+        <tr><td>うち新作（総集編・リマスターを除く）</td><td class="n">{num(h.main)}本</td><td class="n">{p ? diff(h.main, p.main) : '－'}</td></tr>
+        <tr><td>総集編・リマスター</td><td class="n">{num(h.comps)}本（{pct(h.comps, h.total)}）</td><td class="n">－</td></tr>
+        <tr><td>VR</td><td class="n">{num(h.vr)}本（{pct(h.vr, h.total)}）</td><td class="n">{p ? diff(h.vr, p.vr) : '－'}</td></tr>
+        <tr><td>新人デビュー</td><td class="n">{h.debut}人</td><td class="n">{p ? diff(h.debut, p.debut) : '－'}</td></tr>
+        <tr><td>単体作品（新作のうち出演1人）</td><td class="n">{num(h.solo)}本（{pct(h.solo, h.main)}）</td><td class="n">－</td></tr>
+        <tr><td>女優名の記載なし（新作）</td><td class="n">{num(h.noActress)}本（{pct(h.noActress, h.main)}）</td><td class="n">－</td></tr>
+        <tr><td>作品を出したメーカー</td><td class="n">{num(h.makerCount)}社</td><td class="n">－</td></tr>
+        <tr><td>HD版の価格の中央値（新作・記録時点）</td><td class="n">{h.priceMedian ? `${num(h.priceMedian)}円` : '－'}</td><td class="n">{p?.priceMedian && h.priceMedian ? diff(h.priceMedian, p.priceMedian) : '－'}</td></tr>
+        <tr><td>収録時間の中央値（新作）</td><td class="n">{h.minutesMedian ? `${h.minutesMedian}分` : '－'}</td><td class="n">－</td></tr>
+        <tr><td>見放題に入っている（記録時点）</td><td class="n">{num(h.subscription)}本（{pct(h.subscription, h.total)}）</td><td class="n">－</td></tr>
+        {h.star && <tr><td>レビューの平均（新作）</td><td class="n">★{h.star.average.toFixed(2)}（{num(h.star.count)}件）</td><td class="n">－</td></tr>}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>月ごとの発売本数</h2>
+  <Bars caption="FANZA で発売された作品の月ごとの本数（記録時点で配信中のもの・濃い色がこの月）" bars={monthly.map((x) => ({ label: `${x.month.slice(2, 4)}/${Number(x.month.slice(5))}`, value: x.total, on: x.month === h.month }))} />
+  <Bars caption="月ごとの VR の本数" bars={monthly.map((x) => ({ label: `${x.month.slice(2, 4)}/${Number(x.month.slice(5))}`, value: x.vr, on: x.month === h.month }))} />
+
+  <h2>メーカー別の本数（上位15社）</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>順</th><th>メーカー</th><th class="n">本数</th><th class="n">割合</th></tr></thead>
+      <tbody>{h.makers.map((m, k) => <tr><td class="n">{k + 1}</td><td>{m.name}</td><td class="n">{m.n}</td><td class="n">{pct(m.n, h.total)}</td></tr>)}</tbody>
+    </table>
+  </div>
+
+  <h2>出演本数の多かった女優</h2>
+  <ul class="chips">{h.actressTop.map((a) => <li>{actressById.has(a.id!) ? <a href={`/actress/${a.id}`}>{a.name}</a> : a.name}<span>{a.n}本</span></li>)}</ul>
+
+  <h2>この月の人気上位10本（FANZA の人気順・記録時点）</h2>
+  <ul class="tl">{h.top.map((w, k) => <TlRow work={w} link ord={`${k + 1}位`} />)}</ul>
+
+  <nav class="btns" style="margin-top:20px">
+    {prevM && <a class="btn btn--sub" href={`/hakusho/${prevM.month}`}>← {ym(prevM.month)}</a>}
+    {nextM && <a class="btn btn--sub" href={`/hakusho/${nextM.month}`}>{ym(nextM.month)} →</a>}
+    <a class="btn btn--sub" href={`/debut/${h.month}`}>{ym(h.month)}の新人デビュー</a>
+  </nav>
+  <p class="note">数え方：FANZA の動画（単品販売）でその月に発売日がある作品。配信が終わった作品は入らないため、前の月ほど少なく出ることがあります。引用はこのページの URL を添えてください。</p>
+</Base>

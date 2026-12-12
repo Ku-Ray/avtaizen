@@ -1,0 +1,31 @@
+---
+// 年表の1行（作品）。link=true の行だけ FANZA へのリンクとサムネ（1ページの広告リンクは20本まで・ブリーフ §8-2）
+import { workUrl, sampleUrl, jp, short, type Row } from '../lib/kiroku';
+interface Props { work: Row; link?: boolean; ord?: string; showCast?: boolean; extra?: string }
+const { work, link = false, ord, showCast = true, extra } = Astro.props as Props;
+const href = workUrl(work.cid);
+const sample = link ? sampleUrl(work.movie) : '';
+const cast = work.actresses.map((a) => a.name);
+---
+<li class={`tl__row${link ? ' has-thumb' : ''}`}>
+  {link ? (
+    <img class="tl__thumb" src={work.thumb ?? work.image} alt="" width="72" height="98" loading="lazy" />
+  ) : (
+    <span class="tl__ord">{ord ?? ''}</span>
+  )}
+  {!link && <span class="tl__date">{jp(work.date).replace(/^\d+年/, '')}</span>}
+  <span class="tl__title">
+    {link && ord && <span class="tag">{ord}</span>}
+    {link && <span class="muted small">{jp(work.date)}　</span>}
+    {short(work.title, link ? 70 : 54)}
+    {showCast && cast.length > 0 && <span class="who">　{cast.slice(0, 3).join('・')}{cast.length > 3 ? ` ほか${cast.length - 3}人` : ''}</span>}
+    {work.subscription && <span class="tag tag--sub">見放題</span>}
+    {extra && <span class="muted small" set:html={`　${extra}`} />}
+  </span>
+  {link && (
+    <span class="tl__go">
+      {sample && <button type="button" class="btn btn--sub small" style="padding:4px 8px" data-sample-src={sample} data-href={href} data-title={work.title}>▶</button>}
+      <a href={href} rel="sponsored nofollow noopener" target="_blank" data-placement="timeline">FANZA</a>
+    </span>
+  )}
+</li>

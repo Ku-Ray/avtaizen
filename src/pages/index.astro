@@ -1,123 +1,35 @@
 ---
-// トップ：品番検索・今日の発売・発売予定の人気・人気ランキング・女優・入口
 import Base from '../layouts/Base.astro';
-import TileGrid from '../components/TileGrid.astro';
-import HeroCarousel, { type Slide } from '../components/HeroCarousel.astro';
-import { actresses, byAmateurRank, cardImage, byDate, byRank, isAmateur, genres, isFanCast, isUpcoming, isVR, jpDate, makers, offOf, saleOver, today, weekday, works, type Work } from '../lib/data';
-import { priceDrop } from '../lib/prices';
-import { comicGenres } from '../lib/comic';
-import { SCHOOL_THEME } from '../../scripts/lib/minor.mjs';
+import Bars from '../components/Bars.astro';
+import { series, actresses, debutMonths, hakusho, monthly, jp, ym, num, TODAY } from '../lib/kiroku';
 import { SITE } from '../site';
-import { LIVE_BANNERS, LIVE_FACTS } from '../lib/live';
-
-const released = works.filter((work) => !isUpcoming(work));
-const latestDate = released[0]?.date ?? today;
-const todays = [...(byDate.get(latestDate) ?? [])].sort(byRank).slice(0, 12);
-const upcoming = works.filter(isUpcoming).sort(byRank).slice(0, 12);
-const popular = released.filter((work) => work.rank !== undefined && work.date >= new Date(Date.parse(today) - 30 * 86_400_000).toISOString().slice(0, 10)).sort(byRank).slice(0, 12);
-const hotActresses = [...actresses.values()].filter((g) => g.works.some((w) => w.date >= new Date(Date.parse(today) - 60 * 86_400_000).toISOString().slice(0, 10))).sort((a, b) => Math.min(...a.works.map((w) => w.rank ?? 1e9)) - Math.min(...b.works.map((w) => w.rank ?? 1e9))).slice(0, 40);
-// 女優名がわかった素人作品（特定済）：直近30日の人気順。/identified と女優ページの素人名義へ中のリンクを集める（12-09 SEO レビュー③）
-const fanRecent = released.filter((work) => isFanCast(work) && work.date >= new Date(Date.parse(today) - 30 * 86_400_000).toISOString().slice(0, 10)).sort(byRank).slice(0, 12);
-// 素人（videoc）の人気作（12-09 部門会議①）
-const amateurTop = released.filter(isAmateur).sort(byAmateurRank).slice(0, 12);
-const onSale = released.filter((work) => offOf(work) > 0).sort((a, b) => offOf(b) - offOf(a) || b.reviewCount - a.reviewCount).slice(0, 10);
-const topGenres = [...genres.values()].sort((a, b) => b.works.length - a.works.length).slice(0, 30);
-// 発売日の入口：直近7日の発売日と、これからの発売日（14日分）。新作・発売前の作品ページへの道を増やす
-const recentDays = [...byDate.keys()].filter((date) => date <= today).sort().reverse().slice(0, 7);
-const nextDays = [...byDate.keys()].filter((date) => date > today).sort().slice(0, 14);
-const topMakers = [...makers.values()].sort((a, b) => b.works.length - a.works.length).slice(0, 20);
-
-// トップのバナー：数字と画像は毎朝のデータから。画像は学校の設定の作品を使わない
-const school = (work: Work) => SCHOOL_THEME.some((word) => work.title.includes(word) || work.genres.some((genre) => genre.name.includes(word)));
-const covers = (list: Work[]) => list.filter((work) => !school(work)).slice(0, 3).map(cardImage);
-const allSale = released.filter((work) => offOf(work) > 0 && !saleOver(work));
-const maxOff = allSale.reduce((max, work) => Math.max(max, offOf(work)), 0);
-const endingSoon = allSale.filter((work) => work.sale?.end && Date.parse(`${work.sale.end.replace(' ', 'T')}+09:00`) - Date.now() < 86_400_000).length;
-const drops = released.filter((work) => priceDrop(work.cid)).sort(byRank);
-const cheapAll = released.filter((work) => work.price !== undefined && work.price <= 300).sort(byRank);
-const cheapest = cheapAll.length ? Math.min(...cheapAll.map((work) => work.price!)) : undefined;
-const upcomingAll = works.filter(isUpcoming);
-const vrTop = released.filter(isVR).sort(byRank);
-const topActress = hotActresses[0];
-const topActressWorks = topActress ? topActress.works.filter((work) => !isUpcoming(work)).sort(byRank) : [];
-const slides = ([
-  todays.length > 0 && { href: `/date/${latestDate}`, theme: 'linear-gradient(120deg, #111, #3a0a16 55%, #e60033)', eyebrow: `${jpDate(latestDate)}（${weekday(latestDate)}）発売`, title: `${latestDate === today ? '今日の新作' : '新作'}、\n${(byDate.get(latestDate)?.length ?? 0).toLocaleString()}本。`, sub: '人気順に並べています。サンプルはその場で再生できます。', cta: 'この日の新作を見る', images: covers(todays) },
-  allSale.length > 0 && { href: '/sale', theme: 'linear-gradient(120deg, #2a0f00, #b03400 55%, #e0a100)', eyebrow: drops.length ? `今日 ${drops.length.toLocaleString()}本が値下げ` : 'セール中', title: `セール中${allSale.length.toLocaleString()}本、\n最大${maxOff}%オフ。`, sub: endingSoon ? `24時間以内に終わるセールが${endingSoon.toLocaleString()}本。` : '価格は毎朝記録しています。', cta: 'セール中の作品を見る', images: covers(drops.length >= 3 ? drops : [...allSale].sort((a, b) => offOf(b) - offOf(a))) },
-  upcomingAll.length > 0 && { href: '/upcoming', theme: 'linear-gradient(120deg, #0b1630, #1c3f8a 55%, #6a5cff)', eyebrow: '発売予定', title: `予約できる作品、\n${upcomingAll.length.toLocaleString()}本。`, sub: '発売日・出演・メーカーと、FANZAの予約ページへ。', cta: '発売予定を見る', images: covers(upcoming) },
-  // ライブチャット（12-08 Ray「さりげなく、でもそそる」）。3枚目に1枚だけ。画像は DMM 公式のバナー
-  { href: LIVE_BANNERS.avNama.url, theme: 'linear-gradient(120deg, #12000a, #5a0030 55%, #ff2d6f)', eyebrow: '● LIVE｜FANZAライブチャット', title: 'AV女優と、\nエロチャットできる。', sub: `AV女優${LIVE_FACTS.avCount}人が配信に登録。のぞくだけは0円、初回は${LIVE_FACTS.coupon}円分のクーポンつき。`, cta: 'AV女優とエロチャットしてみる', images: [], ad: { banner: LIVE_BANNERS.avNama } },
-  popular.length > 0 && { href: '/ranking/new', theme: 'linear-gradient(120deg, #1d1300, #7a5600 55%, #d4a017)', eyebrow: '新作ランキング', title: '30日以内の新作、\n人気の上位100本。', sub: 'FANZAの人気順から毎朝更新。', cta: '新作ランキングへ', images: covers(popular) },
-  cheapest !== undefined && { href: '/cheap', theme: 'linear-gradient(120deg, #06251c, #0d6b4f 55%, #39b37a)', eyebrow: '300円以下', title: `${cheapest.toLocaleString()}円から、\n${cheapAll.length.toLocaleString()}本。`, sub: '安い順と人気順で並べ替えられます。', cta: '300円以下を見る', images: covers(cheapAll) },
-  topActressWorks.length > 0 && { href: `/actress/${topActress.id}`, theme: 'linear-gradient(120deg, #1d0b2e, #5b1fd1 55%, #e0245e)', eyebrow: '人気の女優', title: topActress.name, sub: `カタログに${topActress.works.length.toLocaleString()}本。年ごとの本数・多いメーカーも。`, cta: '出演作を見る', images: covers(topActressWorks) },
-  vrTop.length > 0 && { href: '/ranking/vr', theme: 'linear-gradient(120deg, #021b2b, #0063b1 55%, #00b3a4)', eyebrow: 'VRランキング', title: '人気のVR、\n上位100本。', sub: 'FANZAの人気順から毎朝更新。', cta: 'VRランキングへ', images: covers(vrTop) },
-].filter(Boolean) as Slide[]).filter((slide) => slide.ad || slide.images.length > 0);
+const lastH = hakusho.at(-1)!;
+const thisDebut = debutMonths.find((m) => m.month === TODAY.slice(0, 7)) ?? debutMonths.at(-1)!;
+const nextSeries = series.filter((s) => s.next).sort((a, b) => a.next!.localeCompare(b.next!)).slice(0, 8);
 ---
-<Base title={SITE.fullName} description={SITE.description}>
-  {slides.length > 0 && <HeroCarousel slides={slides} />}
-  <section class="hero">
-    <h1>品番で探す、FANZAのAVカタログ</h1>
-    <p>配信中と発売予定の作品を、品番・女優・メーカー・発売日から引けます。サンプル動画はFANZA公式のものを再生します。</p>
-    <div class="stats"><span><b>{works.length.toLocaleString()}</b>作品</span><span><b>{actresses.size.toLocaleString()}</b>人の女優</span><span><b>{makers.size.toLocaleString()}</b>メーカー</span></div>
-  </section>
-  <section class="section">
-    <h2>{jpDate(latestDate)}（{weekday(latestDate)}）発売の作品</h2>
-    <TileGrid works={todays} eager={6} />
-    <p class="section__more"><a href={`/date/${latestDate}`}>この日の作品をすべて見る（{byDate.get(latestDate)?.length ?? 0}本）›</a></p>
-  </section>
-  <section class="section">
-    <h2>発売日から探す</h2>
-    <div class="chips">{recentDays.map((date) => <a href={`/date/${date}`}>{Number(date.slice(5, 7))}/{Number(date.slice(8))}（{weekday(date)}）<small>{byDate.get(date)?.length ?? 0}本</small></a>)}</div>
-    {nextDays.length > 0 && <><h3>これからの発売日</h3><div class="chips">{nextDays.map((date) => <a href={`/date/${date}`}>{Number(date.slice(5, 7))}/{Number(date.slice(8))}（{weekday(date)}）<small>{byDate.get(date)?.length ?? 0}本</small></a>)}</div></>}
-    <p class="section__more"><a href={`/date/${today.slice(0, 7)}`}>月のカレンダー ›</a> ／ <a href="/new">新作 ›</a> ／ <a href="/upcoming">発売予定 ›</a></p>
-  </section>
-  <section class="section">
-    <h2>発売予定の人気作</h2>
-    <TileGrid works={upcoming} />
-    <p class="section__more"><a href="/upcoming">発売予定をすべて見る ›</a></p>
-  </section>
-  <section class="section">
-    <h2>人気の新作（30日以内）</h2>
-    <TileGrid works={popular} ranked />
-    <p class="section__more"><a href="/ranking">人気ランキング ›</a></p>
-  </section>
-  {onSale.length > 0 && (
-    <section class="section">
-      <h2>セール中（割引率の高い順）</h2>
-      <TileGrid works={onSale} />
-      <p class="section__more"><a href="/sale">セール中の作品をすべて見る ›</a> ／ <a href="/cheap">300円以下の作品 ›</a></p>
-    </section>
-  )}
-  {amateurTop.length > 0 && (
-    <section class="section">
-      <h2>人気の素人作品</h2>
-      <TileGrid works={amateurTop} eager={0} />
-      <p class="section__more"><a href="/amateur">素人の作品をもっと見る ›</a></p>
-    </section>
-  )}
-  <section class="section">
-    <h2>漫画・写真集</h2>
-    <div class="chips"><a href="/comic">エロ漫画（ジャンル別）</a>{comicGenres.slice(0, 8).map((genre) => <a href={`/comic/genre/${genre.slug}`}>{genre.word}のエロ漫画</a>)}<a href="/doujin">同人のエロ漫画</a><a href="/doujin/koukoku">広告で見たエロ漫画</a><a href="/anime">エロアニメ新作</a><a href="/anime/calendar">エロアニメ発売日カレンダー</a><a href="/photo/actress">AV女優の写真集</a></div>
-  </section>
-  {fanRecent.length > 0 && (
-    <section class="section">
-      <h2>女優名がわかった素人作品（特定済）</h2>
-      <TileGrid works={fanRecent} eager={0} />
-      <p class="section__more"><a href="/identified">特定済の作品と、素人名義の多い女優 ›</a></p>
-    </section>
-  )}
-  <section class="section">
-    <h2>人気の女優</h2>
-    <ul class="names">{hotActresses.map((g) => <li><a href={`/actress/${g.id}`}>{g.name}</a><small>{g.works.length}本</small></li>)}</ul>
-    <p class="section__more"><a href="/actress">女優一覧 ›</a></p>
-  </section>
-  <section class="section">
-    <h2>ジャンル</h2>
-    <div class="chips">{topGenres.map((g) => <a href={`/genre/${g.id}`}>{g.name}</a>)}</div>
-    <p class="section__more"><a href="/genre">ジャンル一覧 ›</a></p>
-  </section>
-  <section class="section">
-    <h2>メーカー</h2>
-    <div class="chips">{topMakers.map((g) => <a href={`/maker/${g.id}`}>{g.name}</a>)}</div>
-    <p class="section__more"><a href="/maker">メーカー・レーベル一覧 ›</a> ／ <a href="/series">シリーズ一覧 ›</a></p>
-  </section>
+<Base title="AV大全" description={SITE.description} pageType="top">
+  <h1 style="font-size:22px">AVのシリーズと女優の記録</h1>
+  <p class="lead">FANZA の作品データから、シリーズの系譜・女優の活動・新人デビュー・毎月の本数を数えて記録しています（{jp(TODAY)} 更新）。</p>
+
+  <h2>{ym(lastH.month)}の白書</h2>
+  <dl class="facts">
+    <div class="is-key"><dt>発売された作品</dt><dd>{num(lastH.total)}本</dd></div>
+    <div><dt>VR</dt><dd>{num(lastH.vr)}本</dd></div>
+    <div><dt>新人デビュー</dt><dd>{lastH.debut}人</dd></div>
+    <div><dt>作品を出したメーカー</dt><dd>{num(lastH.makerCount)}社</dd></div>
+  </dl>
+  <Bars caption="月ごとの発売本数" bars={monthly.map((x) => ({ label: `${x.month.slice(2, 4)}/${Number(x.month.slice(5))}`, value: x.total, on: x.month === lastH.month }))} />
+  <p><a href={`/hakusho/${lastH.month}`}>{ym(lastH.month)}の白書を見る →</a></p>
+
+  <h2>{ym(thisDebut.month)}の新人デビュー {thisDebut.count}人</h2>
+  <ul class="chips">{thisDebut.rows.slice(0, 20).map((r) => <li>{r.actress.name}<span>{r.maker}</span></li>)}</ul>
+  <p><a href={`/debut/${thisDebut.month}`}>デビュー作の一覧 →</a></p>
+
+  <h2>次の作品が予約されているシリーズ</h2>
+  <ul class="idx">{nextSeries.map((s) => <li><a href={`/series/${s.id}`}><b>{s.name}</b><span>次 {jp(s.next)}・全{num(s.main)}作</span></a></li>)}</ul>
+  <p><a href="/series">シリーズの系譜（{series.length}本）→</a></p>
+
+  <h2>女優の活動の記録</h2>
+  <ul class="idx">{actresses.slice(0, 12).map((a) => <li><a href={`/actress/${a.id}`}><b>{a.name}</b><span>デビュー {jp(a.first).slice(0, 5)}・出演{num(a.main)}本</span></a></li>)}</ul>
+  <p><a href="/actress">女優の記録（{actresses.length}人）→</a></p>
 </Base>

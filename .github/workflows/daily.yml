@@ -1,7 +1,8 @@
-# 毎朝 作品データを取得して保管する（AV大全の取得。12-11 から公開はしない＝avtaizen.com の公開ページは AV番付の公開と同時に外した）
+# 毎朝 作品データを取得して保管する → 12-12〜 AV大全「つながりと記録」を計算して Cloudflare Workers に公開する
+# 取得と保管が先（AV番付はこの保管を待って作る）。公開の失敗は保管に影響しない
 # 保管したデータ（avtaizen-data）は AV番付（Ku-Ray/avbanzuke の daily.yml）が使う。daily も全件を取る（人気順と価格の記録を全作品で毎日つけるため）
 # data/ はリポジトリに入れず、サーバーの公開フォルダの外（~/avtaizen-data）に置く（DMM API 規約 第9条1項(8)）
-# Secrets：DMM_API_ID / DMM_AFFILIATE_ID / GSC_KEY（Search Console 読み取り）/ DEPLOY_SSH_KEY / DEPLOY_REMOTE（user@host）/ DEPLOY_HOST
+# Secrets：DMM_API_ID / DMM_AFFILIATE_ID / GSC_KEY（Search Console 読み取り）/ DEPLOY_SSH_KEY / DEPLOY_REMOTE（user@host）/ DEPLOY_HOST / CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID
 # 定時：サーバーの cron が workflow_dispatch で起こす（ops/README.md）。Mac は基本閉じている
 name: daily
 on:
@@ -14,7 +15,7 @@ concurrency: daily
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     env:
       REMOTE: ${{ secrets.DEPLOY_REMOTE }}
     steps:
@@ -66,3 +67,24 @@ jobs:
           rsync -az --delete $EX -e "ssh -i ~/.ssh/id_deploy" data/ "$REMOTE:avtaizen-data/"
       - name: フォームの「名前の削除」の依頼を取得（無ければ空・ログに中身を出さない）
         run: rsync -az -e "ssh -i ~/.ssh/id_deploy" "$REMOTE:avtaizen-contact/remove.txt" data/identify_remove.txt || touch data/identify_remove.txt
+      # ---- 12-12〜 AV大全「つながりと記録」の公開（ここから下は失敗しても上の保管には響かない）
+      - name: 過去分の記録（女優・シリーズの全期間。7日より古いものだけ取り直す・時間で打ち切る）
+        continue-on-error: true
+        timeout-minutes: 40
+        run: |
+          node scripts/history.mjs actress 300
+          node scripts/history.mjs series 400
+          node scripts/history.mjs series-id $(cat data/history/series_candidates.txt 2>/dev/null | head -200)
+        env:
+          DMM_API_ID: ${{ secrets.DMM_API_ID }}
+          DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
+      - name: 過去分を保管
+        if: always()
+        run: rsync -az -e "ssh -i ~/.ssh/id_deploy" data/history/ "$REMOTE:avtaizen-data/history/"
+      - name: 記録の計算とビルド（検査で外れたら公開しない）
+        run: npm run build
+      - name: 公開（Cloudflare Workers）
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro';
+import Bars from '../../components/Bars.astro';
+import { debutMonths, ym, TODAY } from '../../lib/kiroku';
+const list = [...debutMonths].reverse();
+---
+<Base title="新人AVデビュー 月別一覧｜毎月のデビュー人数とデビュー作" description="FANZAの新人AVデビューを月ごとに。デビューした人数、メーカー別の人数、デビュー作と、その後の出演本数・次の予約。" crumbs={[{ name: '新人デビュー' }]} pageType="other">
+  <h1>新人AVデビュー 月別一覧</h1>
+  <Bars caption="月ごとの新人デビューの人数" unit="人" bars={debutMonths.map((x) => ({ label: `${Number(x.month.slice(5))}月`, value: x.count, future: x.month > TODAY.slice(0, 7) }))} />
+  <ul class="idx">{list.map((m) => <li><a href={`/debut/${m.month}`}><b>{ym(m.month)}</b><span>{m.count}人・{m.makers[0].name}が{m.makers[0].n}人</span></a></li>)}</ul>
+</Base>

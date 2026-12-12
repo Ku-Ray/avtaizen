@@ -16,3 +16,8 @@ brief_*.md
 *avtaizen-data*/
 assets/brand/
 research_*
+
+# 手元だけの調査メモ
+調査_*.md
+research/
+.wrangler/

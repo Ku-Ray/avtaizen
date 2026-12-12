@@ -1,0 +1,92 @@
+---
+// シリーズの系譜：束ねた全作品の年表・何作目・発売の間隔・出演女優の移り変わり・監督・平均★。図＝年ごとの発売本数
+// 束ね（名寄せ）は scripts/kiroku.mjs：名前を整えて含まれる＋メーカー（同じ会社を含む）が重なるものだけ
+import Base from '../../layouts/Base.astro';
+import Hero from '../../components/Hero.astro';
+import Bars from '../../components/Bars.astro';
+import TlRow from '../../components/TlRow.astro';
+import { series, actressById, seriesListUrl, jp, span, num, TODAY, type Series } from '../../lib/kiroku';
+
+export function getStaticPaths() {
+  return series.map((s) => ({ params: { id: s.id }, props: { s } }));
+}
+const { s } = Astro.props as { s: Series };
+const thisYear = TODAY.slice(0, 4);
+const peak = [...s.byYear].sort((a, b) => b.n - a.n)[0];
+// 年表：古い順に年で区切る。行が多いときは最新の200行（数は年ごとの表に全部）
+const shown = s.rows.length > 200 ? s.rows.slice(-200) : s.rows;
+// リンクは最新の18本だけ（ヒーロー＋18＋全作リンク＝20本まで）
+const linked = new Set(s.rows.filter((r) => r.cid !== s.hero?.cid).slice(-18).map((r) => r.cid));
+const byYearRows = new Map<string, typeof shown>();
+for (const r of shown) (byYearRows.get(r.date.slice(0, 4)) ?? byYearRows.set(r.date.slice(0, 4), []).get(r.date.slice(0, 4))!).push(r);
+const years = [...byYearRows.entries()].reverse(); // 新しい年を上に
+const title = `${s.name}シリーズ全${num(s.main)}作の記録｜第1作・最新作・発売の年表`;
+const description = `${s.name}は${jp(s.first)}の第1作から${num(s.main)}作（総集編を除く）。平均${s.gapAvg}日おきの発売、出演女優${num(s.actressCount)}人、${s.next ? `次の作品は${jp(s.next)}発売予定。` : `記録上の最新作は${jp(s.last)}。`}FANZAの作品データから束ねて数えた年表です。`;
+---
+<Base title={title} description={description} crumbs={[{ name: 'シリーズの系譜', path: '/series' }, { name: s.name }]} image={s.hero?.image} pageType="series">
+  <h1>{s.name} シリーズの系譜</h1>
+  <p class="lead">FANZA で別々に登録されている{s.members.length > 1 ? `${s.members.length}つの` : ''}シリーズ名を1つに束ねて数えた記録です（{jp(TODAY)} 時点）。</p>
+
+  <dl class="facts">
+    <div class="is-key"><dt>作品数（総集編を除く）</dt><dd>{num(s.main)}作{s.comps > 0 && <small>（総集編 {s.comps}）</small>}</dd></div>
+    <div class="is-key"><dt>第1作の発売</dt><dd>{jp(s.first)}</dd></div>
+    <div class="is-key"><dt>{s.next ? '次の作品' : '記録上の最新作'}</dt><dd>{s.next ? <>{jp(s.next)}<small>（予約 {s.upcoming}作）</small></> : <>{jp(s.last)}<small>（{num(s.sinceLast)}日前）</small></>}</dd></div>
+    <div><dt>続いている長さ</dt><dd>{span(s.spanDays)}</dd></div>
+    <div><dt>平均の発売間隔</dt><dd>{s.gapAvg}日<small>（最長 {num(s.gapMax)}日）</small></dd></div>
+    <div><dt>いちばん多い年</dt><dd>{peak.year}年<small>（{peak.n}作）</small></dd></div>
+    <div><dt>出演した女優</dt><dd>{num(s.actressCount)}人{s.noActress > 0 && <small>（女優名なし {s.noActress}作）</small>}</dd></div>
+    <div><dt>監督</dt><dd>{num(s.directorCount)}人</dd></div>
+    {s.star && <div><dt>レビューの平均</dt><dd>★{s.star.average.toFixed(2)}<small>（{num(s.star.count)}件）</small></dd></div>}
+    {s.vr > 0 && <div><dt>VR作品</dt><dd>{num(s.vr)}作</dd></div>}
+    {s.subscription > 0 && <div><dt>見放題に入っている</dt><dd>{num(s.subscription)}作</dd></div>}
+  </dl>
+
+  {s.hero && <Hero work={s.hero} label={`レビューがいちばん多い回（第${s.hero.ord}作）`} facts={[`シリーズ${num(s.main)}作のうち第${s.hero.ord}作`]} />}
+
+  <h2>年ごとの発売本数</h2>
+  <Bars caption={`${s.name}の年ごとの発売本数（総集編を除く）・橙は発売前の予約`} unit="作" bars={s.byYear.map((y) => ({ label: y.year, value: y.n, on: y.year === peak.year, future: y.year > thisYear }))} />
+
+  {s.members.length > 1 && (
+    <>
+      <h2>束ねたシリーズ名</h2>
+      <p class="muted small">FANZA では次の名前で別々に登録されています。名前の共通部分と、メーカー（同じ会社を含む）が重なるものだけを束ねました。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>FANZA のシリーズ名</th><th class="n">作品数</th></tr></thead>
+          <tbody>{s.members.map((m) => <tr><td>{m.name}</td><td class="n">{m.n}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </>
+  )}
+
+  <h2>全作品の年表</h2>
+  {s.rows.length > shown.length && <p class="muted small">新しい{shown.length}作を載せています（第1作〜第{num(s.rows.length - shown.length)}作は年ごとの本数に入っています）。</p>}
+  <ul class="tl">
+    {years.map(([year, rows]) => (
+      <>
+        <li class="tl__year">{year}年<small>{rows.length}作</small></li>
+        {[...rows].reverse().map((r) => <TlRow work={r} link={linked.has(r.cid)} ord={`第${r.ord}作`} />)}
+      </>
+    ))}
+  </ul>
+  <p class="all-link"><a class="btn btn--wide" href={seriesListUrl(s.id)} rel="sponsored nofollow noopener" target="_blank" data-placement="all_link">{s.name}の作品を FANZA で見る</a></p>
+
+  <h2>出演した女優（多い順）</h2>
+  {s.actresses.length > 0 ? (
+    <ul class="chips">{s.actresses.map((x) => <li>{actressById.has(x.id!) ? <a href={`/actress/${x.id}`}>{x.name}</a> : x.name}<span>{x.n}作</span></li>)}</ul>
+  ) : <p class="muted">女優名の記載がある作品はありません。</p>}
+  {s.directors.length > 0 && (
+    <>
+      <h3>監督（多い順）</h3>
+      <ul class="chips">{s.directors.map((d) => <li>{d.name}<span>{d.n}作</span></li>)}</ul>
+    </>
+  )}
+  {s.makers.length > 1 && (
+    <>
+      <h3>メーカー</h3>
+      <ul class="chips">{s.makers.map((m) => <li>{m.name}<span>{m.n}作</span></li>)}</ul>
+    </>
+  )}
+  <p class="note">数は FANZA で配信中の作品だけです（配信が終わった作品は数に入りません）。「何作目」は発売日の順に数えています。</p>
+  <div class="stickybar"><a class="btn btn--wide" href={seriesListUrl(s.id)} rel="sponsored nofollow noopener" target="_blank" data-placement="all_link">{s.name}を FANZA で見る</a></div>
+</Base>

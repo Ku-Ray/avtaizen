@@ -1,0 +1,29 @@
+---
+// ページの主役の1本（ヒーロー）：画像・サンプル・FANZA ボタン。説明文（API の写し）は載せず、記録の事実を1〜2行だけ
+import { workUrl, sampleUrl, jp, num, type Row } from '../lib/kiroku';
+interface Props { work: Row; label: string; facts?: string[]; placement?: string }
+const { work, label, facts = [], placement = 'hero' } = Astro.props as Props;
+const href = workUrl(work.cid);
+const sample = sampleUrl(work.movie);
+---
+<section class="hero">
+  <div class="hero__img">
+    <a href={href} rel="sponsored nofollow noopener" target="_blank" data-placement={placement}><img src={work.image ?? work.thumb} alt={work.title} width="800" height="538" loading="eager" /></a>
+    {sample && <button type="button" class="play" data-sample-src={sample} data-href={href} data-title={work.title}>▶ サンプル</button>}
+  </div>
+  <div>
+    <p class="hero__label">{label}</p>
+    <p class="hero__title">{work.title}</p>
+    <p class="hero__meta">
+      発売 <b>{jp(work.date)}</b>・{work.maker}
+      {work.actresses.length > 0 && <><br />出演 {work.actresses.slice(0, 4).map((a) => a.name).join('・')}{work.actresses.length > 4 ? ` ほか${work.actresses.length - 4}人` : ''}</>}
+      {work.star != null && work.reviews > 0 && <><br />レビュー ★{work.star.toFixed(2)}（{num(work.reviews)}件）</>}
+      {work.subscription && <><br /><span class="tag tag--sub">見放題に入っている</span></>}
+    </p>
+    {facts.length > 0 && <ul class="small" style="margin:0 0 10px;padding-left:18px">{facts.map((f) => <li set:html={f} />)}</ul>}
+    <div class="btns">
+      <a class="btn" href={href} rel="sponsored nofollow noopener" target="_blank" data-placement={placement}>FANZA で見る</a>
+      {sample && <button type="button" class="btn btn--sub" data-sample-src={sample} data-href={href} data-title={work.title}>サンプル動画</button>}
+    </div>
+  </div>
+</section>
