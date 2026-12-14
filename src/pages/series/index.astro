@@ -4,8 +4,8 @@ import { series, jp, num, span } from '../../lib/kiroku';
 import { seriesByReviews, seriesById as sById } from '../../lib/kiroku';
 const list = [...series].sort((a, b) => b.main - a.main);
 ---
-<Base title="シリーズの系譜｜AVの人気シリーズの作品数・第1作・最新作" description={`AVの人気シリーズ${series.length}本の系譜。FANZAで別々に登録されたシリーズ名を束ね、作品数・第1作・最新作・発売の間隔を記録から数えています。`} crumbs={[{ name: 'シリーズの系譜' }]} pageType="other">
-  <h1>シリーズの系譜</h1>
+<Base title="AVシリーズ一覧｜人気シリーズの系譜（作品数・第1作・最新作）" description={`AVの人気シリーズ${series.length}本の系譜。FANZAで別々に登録されたシリーズ名を束ね、作品数・第1作・最新作・発売の間隔を記録から数えています。`} crumbs={[{ name: 'シリーズの系譜' }]} pageType="other">
+  <h1>AVシリーズ一覧（シリーズの系譜）</h1>
   <p class="lead">人気のシリーズ {series.length}本。作品数の多い順。</p>
   <h2>レビュー件数の累計ランキング（歴代）</h2>
   <p class="lead">シリーズの全作品（名前違いを束ねて・総集編を除く）に付いた FANZA のレビューの数を、第1作から全部足した順位です。AV大全が全期間を記録している{num(seriesByReviews.length)}シリーズの中で数えています。売上の順位ではありません。</p>

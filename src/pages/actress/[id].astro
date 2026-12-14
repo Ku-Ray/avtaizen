@@ -31,7 +31,8 @@ const strip = heroWork?.samples ?? [];
 const banzuke = existsSync(`${process.env.HOME}/avbanzuke/dist/joyu/${a.id}.html`) ? `https://avbanzuke.com/joyu/${a.id}` : '';
 const years = a.byYear;
 const activeYears = years.filter((y) => y.year <= thisYear).length;
-const title = `${a.name}の活動の記録｜デビュー作・出演${num(a.main)}本・最新作`;
+// 12-15 狙う語「女優名 作品一覧」「女優名 デビュー作」を先に
+const title = `${a.name}の作品一覧・デビュー作｜出演${num(a.main)}本の活動の記録`;
 const description = `${a.name}のデビュー作は${jp(a.first)}発売。出演作${num(a.main)}本（総集編を除く）の年ごとの本数、メーカーの移り変わり、記録上の最新作${a.last ? `（${jp(a.last)}）` : ''}と次の予約${a.nextDate ? `（${jp(a.nextDate)}）` : 'の有無'}を、FANZAの作品データから計算した記録でまとめています。`;
 ---
 <Base title={title} description={description} crumbs={[{ name: '女優の記録', path: '/actress' }, { name: a.name }]} image={heroWork?.image} pageType="actress">
