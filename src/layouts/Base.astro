@@ -15,7 +15,7 @@ interface Props {
 }
 const { title, description, crumbs = [], image, pageType, noindex = false } = Astro.props as Props;
 const canonical = new URL(Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/'), SITE.url).href;
-const fullTitle = /^\/(index(\.html)?)?$/.test(Astro.url.pathname) ? `${SITE.fullName}｜AV女優・シリーズ・新人デビューのこれまでの記録` : `${title}｜${SITE.name}`;
+const fullTitle = /^\/(index(\.html)?)?$/.test(Astro.url.pathname) ? `${SITE.fullName}｜AV女優の作品一覧・デビュー作、新人AV女優、AVシリーズの記録` : `${title}｜${SITE.name}`;
 const breadcrumbLd = crumbs.length
   ? JSON.stringify({
       '@context': 'https://schema.org',

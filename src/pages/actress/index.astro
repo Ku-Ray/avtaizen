@@ -1,11 +1,13 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Faces from '../../components/Faces.astro';
-import { actresses, actressesByReviews, actressById, jp, num } from '../../lib/kiroku';
+import { actresses, actressesByReviews, actressById, jp, num, TODAY } from '../../lib/kiroku';
 ---
-<Base title="AV女優の作品一覧・デビュー作｜女優の活動の記録" description={`AV女優${actresses.length}人の活動の記録。デビュー作、年ごとの出演本数、メーカーの移り変わり、記録上の最新作と次の予約。`} crumbs={[{ name: '女優の記録' }]} pageType="other">
-  <h1>AV女優の活動の記録（作品一覧・デビュー作）</h1>
-    <h2>レビュー件数の累計ランキング（歴代）</h2>
+<Base title="AV女優 一覧｜作品一覧・デビュー作・歴代レビュー件数ランキング" description={`AV女優${actresses.length}人の活動の記録。デビュー作、年ごとの出演本数、メーカーの移り変わり、記録上の最新作と次の予約。`} crumbs={[{ name: '女優の記録' }]} pageType="other">
+  <h1>AV女優 一覧（作品一覧・デビュー作）</h1>
+  <p class="updated">記録の更新 {jp(TODAY)}・FANZA の作品データから計算（<a href="/about">記録の作り方</a>）</p>
+  <p class="lead">顔を押すと、その女優のデビュー作・最新作・全作品の一覧・メーカーの移り変わり。</p>
+  <h2>歴代レビュー件数ランキング</h2>
   <p class="lead">出演作（総集編を除く）に付いた FANZA のレビューの数を、デビューから全部足した順位です。AV大全が全期間を記録している{num(actressesByReviews.length)}人の中で数えています。売上の順位ではありません。</p>
   <Faces items={actressesByReviews.slice(0, 30).map((x) => ({ id: x.id, name: x.name, rank: `${x.reviewRank}位`, note: `${num(x.star!.count)}件・★${x.star!.average.toFixed(2)}` }))} />
 

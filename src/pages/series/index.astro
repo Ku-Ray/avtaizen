@@ -1,13 +1,14 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { series, jp, num, span } from '../../lib/kiroku';
+import { series, jp, num, span, TODAY } from '../../lib/kiroku';
 import { seriesByReviews, seriesById as sById } from '../../lib/kiroku';
 const list = [...series].sort((a, b) => b.main - a.main);
 ---
-<Base title="AVシリーズ一覧｜人気シリーズの系譜（作品数・第1作・最新作）" description={`AVの人気シリーズ${series.length}本の系譜。FANZAで別々に登録されたシリーズ名を束ね、作品数・第1作・最新作・発売の間隔を記録から数えています。`} crumbs={[{ name: 'シリーズの系譜' }]} pageType="other">
-  <h1>AVシリーズ一覧（シリーズの系譜）</h1>
-  <p class="lead">人気のシリーズ {series.length}本。作品数の多い順。</p>
-  <h2>レビュー件数の累計ランキング（歴代）</h2>
+<Base title="AVシリーズ一覧｜人気シリーズランキング（歴代レビュー件数）と作品数・第1作" description={`AVの人気シリーズ${series.length}本の系譜。FANZAで別々に登録されたシリーズ名を束ね、作品数・第1作・最新作・発売の間隔を記録から数えています。`} crumbs={[{ name: 'シリーズの系譜' }]} pageType="other">
+  <h1>AVシリーズ一覧・人気シリーズランキング</h1>
+  <p class="updated">記録の更新 {jp(TODAY)}・FANZA の作品データから束ねて計算（<a href="/about">記録の作り方</a>）</p>
+  <p class="lead">FANZA で名前が分かれて登録されているシリーズを1つに束ね、作品数・第1作・レビュー件数を数えています。ページがあるのは {series.length}シリーズ。</p>
+  <h2>人気シリーズランキング（歴代レビュー件数）</h2>
   <p class="lead">シリーズの全作品（名前違いを束ねて・総集編を除く）に付いた FANZA のレビューの数を、第1作から全部足した順位です。AV大全が全期間を記録している{num(seriesByReviews.length)}シリーズの中で数えています。売上の順位ではありません。</p>
   <div class="table-wrap"><table>
     <thead><tr><th>順位</th><th>シリーズ</th><th>レビュー件数</th><th class="hide-sm">平均★</th><th>作品</th></tr></thead>

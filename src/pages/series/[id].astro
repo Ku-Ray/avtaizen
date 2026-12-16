@@ -6,7 +6,7 @@ import Faces from '../../components/Faces.astro';
 import Cover from '../../components/Cover.astro';
 import Bars from '../../components/Bars.astro';
 import TlRow from '../../components/TlRow.astro';
-import { series, actressById, seriesListUrl, jp, span, num, TODAY, type Series } from '../../lib/kiroku';
+import { series, actressById, seriesListUrl, jp, span, num, short, code, TODAY, type Series, type Row } from '../../lib/kiroku';
 
 export function getStaticPaths() {
   return series.map((s) => ({ params: { id: s.id }, props: { s } }));
@@ -25,20 +25,46 @@ for (const r of shown) (byYearRows.get(r.date.slice(0, 4)) ?? byYearRows.set(r.d
 const years = [...byYearRows.entries()].reverse(); // 新しい年を上に
 // 作品名の並びは直近10作だけ（API の文字だらけにしない＝12-12 独自性の部門会議）。古い作品は年ごとのまとめ（自前の数）
 const recentRows = [...s.rows].reverse().slice(0, 10);
-const title = `${s.name}シリーズ全${num(s.main)}作の記録｜第1作・最新作・発売の年表`;
-const description = `${s.name}は${jp(s.first)}の第1作から${num(s.main)}作（総集編を除く）。平均${s.gapAvg}日おきの発売、出演女優${num(s.actressCount)}人、${s.next ? `次の作品は${jp(s.next)}発売予定。` : `記録上の最新作は${jp(s.last)}。`}FANZAの作品データから束ねて数えた年表です。`;
+// 12-16 狙う語「シリーズ名」「シリーズ名 一覧」：上位＝FANZA・Wikipedia・作品一覧（全◯作）・おすすめ歴代名作 → 題に「作品一覧（全◯作）・おすすめ」、h1 の直下に答えの箱
+const title = `${s.name}シリーズの作品一覧（全${num(s.main)}作）｜おすすめ・第1作・最新作`;
+const description = `${s.name}シリーズは${jp(s.first)}の第1作から${num(s.main)}作（総集編を除く）。レビューの多いおすすめ作品、平均${s.gapAvg}日おきの発売、出演女優${num(s.actressCount)}人、${s.next ? `次の作品は${jp(s.next)}発売予定。` : `記録上の最新作は${jp(s.last)}。`}FANZAの作品データから束ねて数えた一覧です。`;
+const nameOf = (w?: Row | null, max = 28) => (!w ? '' : w.school ? `（${code(w.cid)}）` : `「${short(w.title, max)}」`);
+const firstWork = s.rows[0];
+const lastWork = [...s.rows].reverse().find((r) => r.date <= TODAY);
+const nextWork = s.rows.find((r) => r.date > TODAY);
+const best = s.picks[0];
+const topCast = s.actresses.slice(0, 3).map((x) => `${x.name}（${x.n}作）`).join('・');
+const faq: [string, string][] = [
+  [`${s.name}は全部で何作？`, `FANZA で配信中の作品は${num(s.main)}作です（総集編を除く${s.comps ? `・総集編は${s.comps}作` : ''}）。${s.members.length > 1 ? `FANZA では${s.members.length}つのシリーズ名に分かれて登録されているため、名前とメーカーで束ねて数えています。` : ''}`],
+  [`${s.name}の第1作は？`, `${jp(firstWork.date)}発売の${nameOf(firstWork, 200)}（${code(firstWork.cid)}）です。FANZA で配信中の作品のうち、いちばん古い発売日の作品です。`],
+  [`${s.name}の最新作は？`, `${lastWork ? `発売済みでは${jp(lastWork.date)}発売の${nameOf(lastWork, 200)}が最新です。` : ''}${nextWork ? `次の作品は${jp(nextWork.date)}発売予定で、予約は${s.upcoming}作あります。` : '次の作品の予約は記録にありません。'}`],
+  ...(best ? [[`${s.name}のおすすめは？`, `レビューの件数と平均から見ると、第${best.ord}作の${nameOf(best, 200)}（★${best.star?.toFixed(2) ?? '－'}・${num(best.reviews)}件）がいちばん多く見られ、評価されています。ほかの上位はページ上の「おすすめ」の${s.picks.length}本です。`] as [string, string]] : []),
+  ...(topCast ? [[`${s.name}によく出ている女優は？`, `出演の多い順に ${topCast} です。`] as [string, string]] : []),
+];
+const faqLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, ans]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: ans } })) });
 ---
 <Base title={title} description={description} crumbs={[{ name: 'シリーズの系譜', path: '/series' }, { name: s.name }]} image={s.picks[0]?.image} pageType="series">
-  <h1>{s.name}<span class="ruby">シリーズ全{num(s.main)}作・{jp(s.first)}〜{s.next ? `・次の作品 ${jp(s.next)}` : ''}</span></h1>
-
-  <h2 style="margin-top:18px">まず見るならこの{s.picks.length}本</h2>
+  <h1>{s.name}シリーズの作品一覧（全{num(s.main)}作）</h1>
+  <p class="updated">記録の更新 {jp(TODAY)}・FANZA の作品データから束ねて計算（<a href="/about">記録の作り方</a>）</p>
+  <div class="answer">
+    <p><b>全{num(s.main)}作</b>（{jp(s.first)}〜・{span(s.spanDays)}・平均{s.gapAvg}日おき）<span class="code">出演女優 {num(s.actressCount)}人{s.star ? `・レビュー平均 ★${s.star.average.toFixed(2)}（${num(s.star.count)}件）` : ''}</span></p>
+    <p><b>第1作</b>は {jp(firstWork.date)} 発売の{nameOf(firstWork)}<span class="code">{code(firstWork.cid)}</span></p>
+    {lastWork && <p><b>最新作</b>は {jp(lastWork.date)} 発売の{nameOf(lastWork)}<span class="code">第{lastWork.ord}作・{code(lastWork.cid)}</span></p>}
+    <p><b>次の作品</b>は {nextWork ? <>{jp(nextWork.date)} 発売予定<span class="code">予約 {s.upcoming}作</span></> : '予約の記録なし'}</p>
+    {best && <p><b>おすすめ</b>（レビュー最多）は 第{best.ord}作の{nameOf(best)}<span class="code">★{best.star?.toFixed(2) ?? '－'}・{num(best.reviews)}件</span></p>}
+  </div>
+  <h2 id="osusume">{s.name}のおすすめ{s.picks.length}本</h2>
   <p class="lead">レビューの多い順（件数×平均）。表紙を押すとサンプル動画。</p>
   <div class="covers covers--3">
     {s.picks.map((r, i) => <Cover work={r} primary={i === 0} label={i === 0 ? 'レビュー最多' : `第${r.ord}作`} placement={i === 0 ? 'hero' : 'card'} />)}
   </div>
   <p class="all-link"><a class="btn btn--wide" href={seriesListUrl(s.id)} rel="sponsored nofollow noopener" target="_blank" data-placement="all_link">{s.name}を FANZA で全部見る</a></p>
 
-  <h2>シリーズの記録</h2>
+  <nav class="toc" aria-label="目次">
+    <a href="#osusume">おすすめ</a><a href="#kiroku">シリーズの記録</a><a href="#new">新しい作品</a><a href="#ichiran">作品一覧</a><a href="#cast">出演女優</a><a href="#faq">よくある質問</a>
+  </nav>
+
+  <h2 id="kiroku">シリーズの記録</h2>
   <p class="lead">FANZA で別々に登録されている{s.members.length > 1 ? `${s.members.length}つの` : ''}シリーズ名を1つに束ねて数えた記録です（{jp(TODAY)} 時点）。</p>
 
   <dl class="facts">
@@ -56,7 +82,7 @@ const description = `${s.name}は${jp(s.first)}の第1作から${num(s.main)}作
     {s.subscription > 0 && <div><dt>見放題に入っている</dt><dd>{num(s.subscription)}作</dd></div>}
   </dl>
 
-  <h2>新しい作品</h2>
+  <h2 id="new">新しい作品</h2>
   <div class="covers">
     {latest.map((r) => <Cover work={r} label={`第${r.ord}作`} sub={r.actresses.slice(0, 2).map((x) => x.name).join('・') || undefined} />)}
   </div>
@@ -77,7 +103,7 @@ const description = `${s.name}は${jp(s.first)}の第1作から${num(s.main)}作
     </>
   )}
 
-  <h2>直近の{recentRows.length}作</h2>
+  <h2 id="ichiran">作品一覧（直近の{recentRows.length}作）</h2>
   <ul class="tl">
     {recentRows.map((r) => <TlRow work={r} link={linked.has(r.cid)} ord={`第${r.ord}作`} />)}
   </ul>
@@ -96,7 +122,7 @@ const description = `${s.name}は${jp(s.first)}の第1作から${num(s.main)}作
   </table></div>
   <p class="all-link"><a class="btn btn--wide" href={seriesListUrl(s.id)} rel="sponsored nofollow noopener" target="_blank" data-placement="all_link">{s.name}の作品を FANZA で見る</a></p>
 
-  <h2>出演した女優（多い順）</h2>
+  <h2 id="cast">出演した女優（多い順）</h2>
   {s.actresses.length > 0 ? (
     <Faces size="sm" items={s.actresses.map((x) => ({ id: x.id, name: x.name, note: `${x.n}作` }))} />
   ) : <p class="muted">女優名の記載がある作品はありません。</p>}
@@ -112,6 +138,10 @@ const description = `${s.name}は${jp(s.first)}の第1作から${num(s.main)}作
       <ul class="chips">{s.makers.map((m) => <li>{m.name}<span>{m.n}作</span></li>)}</ul>
     </>
   )}
+  <h2 id="faq">よくある質問</h2>
+  <div class="faq">{faq.map(([q, ans]) => <details open><summary>{q}</summary><p>{ans}</p></details>)}</div>
+  <script type="application/ld+json" set:html={faqLd} />
+
   <p class="note">数は FANZA で配信中の作品だけです（配信が終わった作品は数に入りません）。「何作目」は発売日の順に数えています。</p>
   <div class="stickybar"><a class="btn btn--wide" href={seriesListUrl(s.id)} rel="sponsored nofollow noopener" target="_blank" data-placement="all_link">{s.name}を FANZA で見る</a></div>
 </Base>
