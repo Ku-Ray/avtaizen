@@ -243,3 +243,5 @@ details.older > summary::-webkit-details-marker { display: none; }
 .faq details { border-bottom: 1px solid var(--line); padding: 10px 0; }
 .faq summary { font-weight: 700; cursor: pointer; }
 .faq p { margin: 6px 0 0; font-size: 14px; line-height: 1.75; }
+.worklist .th { flex: 0 0 52px; padding: 0; border: 0; background: none; cursor: pointer; }
+.worklist .th img { width: 52px; height: 72px; object-fit: cover; border-radius: 4px; display: block; }

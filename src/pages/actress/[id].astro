@@ -26,7 +26,13 @@ const second: Row | undefined = candidates[1];
 const top = [heroWork, second].filter((w): w is Row => !!w);
 // 最初の画面＝表紙2枚（デビュー作と最新作／予約）＋サンプル画像の帯。その下に最近の出演の表紙16枚（作品リンクは合わせて18本＝20本まで）
 const shown = new Set(top.map((w) => w.cid));
-const recent = [...a.rows].reverse().filter((w) => !shown.has(w.cid) && w.date <= TODAY && !w.comp).slice(0, 8);
+// 12-17 おすすめ＝レビューの件数×平均の多い順（シリーズの「まず見るなら」と同じ式）。「女優名 おすすめ」で来る人向け
+const picks = a.rows.filter((w) => !w.comp && !w.school && w.date <= TODAY && w.reviews >= 3 && !shown.has(w.cid)).sort((x, y) => y.reviews * (y.star ?? 0) - x.reviews * (x.star ?? 0)).slice(0, 6);
+const pickIds = new Set(picks.map((w) => w.cid));
+const recent = [...a.rows].reverse().filter((w) => !shown.has(w.cid) && !pickIds.has(w.cid) && w.date <= TODAY && !w.comp).slice(0, 6);
+const mins = a.rows.filter((w) => !w.comp && w.minutes).map((w) => w.minutes!);
+const avgMin = mins.length ? Math.round(mins.reduce((t, m) => t + m, 0) / mins.length) : null;
+const reviewed = a.rows.filter((w) => !w.comp && w.reviews > 0).length;
 const strip = heroWork?.samples ?? [];
 const banzuke = existsSync(`${process.env.HOME}/avbanzuke/dist/joyu/${a.id}.html`) ? `https://avbanzuke.com/joyu/${a.id}` : '';
 const years = a.byYear;
@@ -83,13 +89,23 @@ const profileRows: [string, string][] = ([
   )}
 
   <nav class="toc" aria-label="目次">
-    <a href="#profile">プロフィール</a><a href="#recent">最近の出演</a><a href="#works">作品一覧</a><a href="#kiroku">活動の記録</a><a href="#tsunagari">共演・シリーズ</a>
+    <a href="#profile">プロフィール</a>{picks.length > 0 && <a href="#osusume">おすすめ</a>}<a href="#recent">最近の出演</a><a href="#works">作品一覧</a><a href="#kiroku">活動の記録</a><a href="#tsunagari">共演・シリーズ</a>
   </nav>
 
   <h2 id="profile">{a.name}のプロフィール</h2>
   <table class="kv">
     <tbody>{profileRows.map(([k, v]) => <tr><th>{k}</th><td>{v}</td></tr>)}</tbody>
   </table>
+
+  {picks.length > 0 && (
+    <>
+      <h2 id="osusume">{a.name}のおすすめ作品（レビューの多い順）</h2>
+      <p class="lead">FANZA のレビューの件数と平均（★）を掛けた順。レビューのある{num(reviewed)}本から。表紙を押すとサンプル動画。</p>
+      <div class="covers covers--3">
+        {picks.map((w, i) => <Cover work={w} label={i === 0 ? 'レビュー最多' : undefined} />)}
+      </div>
+    </>
+  )}
 
   <h2 id="recent">最近の出演</h2>
   <div class="covers">
@@ -100,7 +116,7 @@ const profileRows: [string, string][] = ([
   <h2 id="works">{a.name}の作品一覧（全{num(a.main)}本）</h2>
   <p class="lead">作品名の並びは直近の10本だけ。年ごとの本数とメーカーは下の「活動の記録」の表、全{num(a.main)}本は FANZA の一覧で見られます。</p>
   <div class="worklist"><ol>{[...mainRows].reverse().slice(0, 10).map((w) => (
-    <li><span class="d">{w.date.slice(2, 4)}/{Number(w.date.slice(5, 7))}/{Number(w.date.slice(8, 10))}{w.date > TODAY && <span class="tag tag--next">予約</span>}</span><span class="t">{w.school ? <span class="muted">（題は表示していません）</span> : short(w.title, 34)}<small>{[code(w.cid), safe(w.maker)].filter(Boolean).join('・')}{w.actresses.length > 1 ? `・共演 ${w.actresses.length - 1}人` : ''}</small></span></li>
+    <li>{w.thumb && !w.school ? <button type="button" class="th" data-sample-src={sampleUrl(w.movie)} data-href={workUrl(w.cid)} data-title={w.title} aria-label="サンプル動画"><img src={w.thumb} alt="" width="72" height="100" loading="lazy" /></button> : <span class="th" />}<span class="d">{w.date.slice(2, 4)}/{Number(w.date.slice(5, 7))}/{Number(w.date.slice(8, 10))}{w.date > TODAY && <span class="tag tag--next">予約</span>}</span><span class="t">{w.school ? <span class="muted">（題は表示していません）</span> : short(w.title, 34)}<small>{[code(w.cid), safe(w.maker)].filter(Boolean).join('・')}{w.actresses.length > 1 ? `・共演 ${w.actresses.length - 1}人` : ''}</small></span></li>
   ))}</ol></div>
   <p class="all-link"><a class="btn btn--sub btn--wide" href={actressListUrl(a.id)} rel="sponsored nofollow noopener" target="_blank" data-placement="all_link">全{num(a.main)}本の一覧を FANZA で見る</a></p>
 
@@ -113,7 +129,9 @@ const profileRows: [string, string][] = ([
     <div><dt>出演したメーカー</dt><dd>{num(a.makerCount)}社</dd></div>
     {a.reviewRank && <div class="is-key"><dt>レビュー件数の累計</dt><dd>{num(a.star!.count)}件<small>（記録している{num(a.reviewPool!)}人中 {a.reviewRank}位）</small></dd></div>}
     {a.star && <div><dt>レビューの平均</dt><dd>★{a.star.average.toFixed(2)}<small>（{num(a.star.count)}件）</small></dd></div>}
-    {a.subscription > 0 && <div><dt>見放題に入っている</dt><dd>{num(a.subscription)}本</dd></div>}
+    {a.subscription > 0 && <div><dt>見放題に入っている</dt><dd>{num(a.subscription)}本<small>（{Math.round((a.subscription / a.main) * 100)}%）</small></dd></div>}
+    {a.vr > 0 && <div><dt>VR作品</dt><dd>{num(a.vr)}本</dd></div>}
+    {avgMin && <div><dt>収録時間の平均</dt><dd>{avgMin}分<small>（{num(mins.length)}本）</small></dd></div>}
   </dl>
 
   <h3>年ごとの出演本数</h3>

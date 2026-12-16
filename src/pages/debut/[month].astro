@@ -15,6 +15,10 @@ const future = m.month >= TODAY.slice(0, 7);
 const partial = m.month === TODAY.slice(0, 7);
 const heights = m.rows.map((r) => Number(r.actress.height)).filter((h) => h > 0);
 const avgHeight = heights.length ? Math.round((heights.reduce((s, h) => s + h, 0) / heights.length) * 10) / 10 : null;
+const dMins = m.rows.map((r) => r.minutes).filter((x): x is number => !!x);
+const avgMin = dMins.length ? Math.round(dMins.reduce((t, x) => t + x, 0) / dMins.length) : null;
+const subN = m.rows.filter((r) => r.subscription).length;
+const vrN = m.rows.filter((r) => r.vr).length;
 const withMore = m.rows.filter((r) => r.after > 0 || r.nextDate).length;
 const LINKS = 19;
 // 人気順の上位20本にリンク（表紙の並びと同じ順）
@@ -51,6 +55,9 @@ const description = `${ym(m.month)}にFANZAでデビュー作が${future ? '発�
     <div><dt>デビュー作を出したメーカー</dt><dd>{m.makers.length}社</dd></div>
     <div><dt>いちばん多いメーカー</dt><dd style="font-size:15px">{m.makers[0].name}<small>（{m.makers[0].n}人）</small></dd></div>
     {avgHeight && <div><dt>身長の平均</dt><dd>{avgHeight}cm<small>（{heights.length}人）</small></dd></div>}
+    {avgMin && <div><dt>デビュー作の収録時間の平均</dt><dd>{avgMin}分<small>（{dMins.length}本）</small></dd></div>}
+    <div><dt>見放題に入っているデビュー作</dt><dd>{subN}本</dd></div>
+    {vrN > 0 && <div><dt>VR のデビュー作</dt><dd>{vrN}本</dd></div>}
     {!future && <div><dt>2本目以降が出ている・予約あり</dt><dd>{withMore}人<small>（{Math.round((withMore / m.count) * 100)}%）</small></dd></div>}
   </dl>
 
