@@ -34,14 +34,6 @@ const lastWork = [...s.rows].reverse().find((r) => r.date <= TODAY);
 const nextWork = s.rows.find((r) => r.date > TODAY);
 const best = s.picks[0];
 const topCast = s.actresses.slice(0, 3).map((x) => `${x.name}（${x.n}作）`).join('・');
-const faq: [string, string][] = [
-  [`${s.name}は全部で何作？`, `FANZA で配信中の作品は${num(s.main)}作です（総集編を除く${s.comps ? `・総集編は${s.comps}作` : ''}）。${s.members.length > 1 ? `FANZA では${s.members.length}つのシリーズ名に分かれて登録されているため、名前とメーカーで束ねて数えています。` : ''}`],
-  [`${s.name}の第1作は？`, `${jp(firstWork.date)}発売の${nameOf(firstWork, 200)}（${code(firstWork.cid)}）です。FANZA で配信中の作品のうち、いちばん古い発売日の作品です。`],
-  [`${s.name}の最新作は？`, `${lastWork ? `発売済みでは${jp(lastWork.date)}発売の${nameOf(lastWork, 200)}が最新です。` : ''}${nextWork ? `次の作品は${jp(nextWork.date)}発売予定で、予約は${s.upcoming}作あります。` : '次の作品の予約は記録にありません。'}`],
-  ...(best ? [[`${s.name}のおすすめは？`, `レビューの件数と平均から見ると、第${best.ord}作の${nameOf(best, 200)}（★${best.star?.toFixed(2) ?? '－'}・${num(best.reviews)}件）がいちばん多く見られ、評価されています。ほかの上位はページ上の「おすすめ」の${s.picks.length}本です。`] as [string, string]] : []),
-  ...(topCast ? [[`${s.name}によく出ている女優は？`, `出演の多い順に ${topCast} です。`] as [string, string]] : []),
-];
-const faqLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, ans]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: ans } })) });
 ---
 <Base title={title} description={description} crumbs={[{ name: 'シリーズの系譜', path: '/series' }, { name: s.name }]} image={s.picks[0]?.image} pageType="series">
   <h1>{s.name}シリーズの作品一覧（全{num(s.main)}作）</h1>
@@ -61,7 +53,7 @@ const faqLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPa
   <p class="all-link"><a class="btn btn--wide" href={seriesListUrl(s.id)} rel="sponsored nofollow noopener" target="_blank" data-placement="all_link">{s.name}を FANZA で全部見る</a></p>
 
   <nav class="toc" aria-label="目次">
-    <a href="#osusume">おすすめ</a><a href="#kiroku">シリーズの記録</a><a href="#new">新しい作品</a><a href="#ichiran">作品一覧</a><a href="#cast">出演女優</a><a href="#faq">よくある質問</a>
+    <a href="#osusume">おすすめ</a><a href="#kiroku">シリーズの記録</a><a href="#new">新しい作品</a><a href="#ichiran">作品一覧</a><a href="#cast">出演女優</a>
   </nav>
 
   <h2 id="kiroku">シリーズの記録</h2>
@@ -138,9 +130,6 @@ const faqLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPa
       <ul class="chips">{s.makers.map((m) => <li>{m.name}<span>{m.n}作</span></li>)}</ul>
     </>
   )}
-  <h2 id="faq">よくある質問</h2>
-  <div class="faq">{faq.map(([q, ans]) => <details open><summary>{q}</summary><p>{ans}</p></details>)}</div>
-  <script type="application/ld+json" set:html={faqLd} />
 
   <p class="note">数は FANZA で配信中の作品だけです（配信が終わった作品は数に入りません）。「何作目」は発売日の順に数えています。</p>
   <div class="stickybar"><a class="btn btn--wide" href={seriesListUrl(s.id)} rel="sponsored nofollow noopener" target="_blank" data-placement="all_link">{s.name}を FANZA で見る</a></div>

@@ -1,3 +1,4 @@
+// 品番（content_id から作る）と、切った作品名も API の文字に数える（12-16）
 // 独自性の検査（12-12 部門会議「独自性は大丈夫か」）：記録のページ（/series/・/actress/・/debut/・/hakusho/{x}）ごとに
 //  ・API の文字の割合＝本文のうち、API から来た文字（作品名・女優名・メーカー・レーベル・監督・シリーズ名）の割合
 //  ・自前の事実＝API の文字を除いた本文に出る数字の種類（日・作・本・人・%・年・か月・円・件）
@@ -6,6 +7,7 @@
 //  止める基準（MAX_API・MIN_FACTS・MAX_SIM）を超えたら止める
 import { existsSync, readFileSync } from 'node:fs';
 import { htmlFiles, pathOf } from './lib/walk.mjs';
+import { codeOf } from './lib/code.mjs';
 
 const MAX_API = Number(process.env.MAX_API ?? 0.6);
 const MIN_FACTS = Number(process.env.MIN_FACTS ?? 25);
@@ -14,7 +16,9 @@ const k = JSON.parse(readFileSync('data/kiroku.json', 'utf8'));
 const api = new Set();
 const addRow = (w) => {
   if (!w) return;
-  api.add(w.title); api.add(w.maker); api.add(w.label);
+  api.add(w.title); api.add(w.maker); api.add(w.label); api.add(codeOf(w.cid));
+  // 12-16：途中で切った作品名（short()）も API の文字。切ると数えられず、女優ページが実は78%でも通っていた
+  for (const n of [24, 26, 28, 34, 40, 48, 70]) if (w.title && w.title.length > n) api.add(w.title.slice(0, n));
   for (const a of w.actresses ?? []) api.add(a.name);
   for (const d of w.directors ?? []) api.add(d);
 };
