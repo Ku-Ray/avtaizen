@@ -4,7 +4,7 @@
 import Base from '../../layouts/Base.astro';
 import Cover from '../../components/Cover.astro';
 import Bars from '../../components/Bars.astro';
-import { debutMonths, actressById, workUrl, sampleUrl, jp, ym, num, diff, TODAY, type DebutMonth } from '../../lib/kiroku';
+import { debutMonths, actressById, workUrl, sampleUrl, jp, ym, num, diff, code, TODAY, type DebutMonth } from '../../lib/kiroku';
 
 export function getStaticPaths() {
   return debutMonths.map((m) => ({ params: { month: m.month }, props: { m } }));
@@ -12,6 +12,7 @@ export function getStaticPaths() {
 const { m } = Astro.props as { m: DebutMonth };
 const hero = m.rows.find((r) => r.cid === m.hero);
 const future = m.month >= TODAY.slice(0, 7);
+const partial = m.month === TODAY.slice(0, 7);
 const heights = m.rows.map((r) => Number(r.actress.height)).filter((h) => h > 0);
 const avgHeight = heights.length ? Math.round((heights.reduce((s, h) => s + h, 0) / heights.length) * 10) / 10 : null;
 const withMore = m.rows.filter((r) => r.after > 0 || r.nextDate).length;
@@ -21,21 +22,32 @@ const linked = new Set([...m.rows].filter((r) => !r.school).sort((a, b) => (a.ra
 const i = debutMonths.findIndex((x) => x.month === m.month);
 const prevM = debutMonths[i - 1];
 const nextM = debutMonths[i + 1];
-const title = `${ym(m.month)}にAVデビューした新人 ${m.count}人｜デビュー作の一覧`;
+// 12-16 狙う語「新人AV女優」「AV 新人 デビュー」を題の頭に（research/serp_狙う語1位_20261216.md）
+const title = `新人AV女優 デビュー一覧【${ym(m.month)}】${m.count}人のデビュー作`;
+// カップ：API のプロフィールが無ければ作品名の「◯カップ」（FANZA の表記）
+const cupOf = (r: (typeof m.rows)[number]) => r.actress.cup ?? (r.school ? undefined : r.title.match(/([A-Z])カップ/)?.[1]);
+const info = (r: (typeof m.rows)[number]) => [r.actress.height ? `${r.actress.height}cm` : '', cupOf(r) ? `${cupOf(r)}カップ` : ''].filter(Boolean).join('・');
+const top3 = [...m.rows].filter((r) => !r.school).sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9)).slice(0, 3);
 const description = `${ym(m.month)}にFANZAでデビュー作が${future ? '発売される（予定を含む）' : '発売された'}新人は${m.count}人${m.prev != null ? `（前の月 ${m.prev}人）` : ''}。メーカー別の人数、身長、デビュー後の出演本数と次の予約を記録から数えた一覧です。`;
 ---
 <Base title={title} description={description} crumbs={[{ name: '新人デビュー', path: '/debut' }, { name: ym(m.month) }]} image={hero?.image} pageType="debut">
-  <h1>{ym(m.month)} AVデビューした新人 {m.count}人</h1>
+  <h1>新人AV女優 デビュー一覧【{ym(m.month)}】</h1>
+  <p class="updated">記録の更新 {jp(TODAY)}・FANZA の「デビュー作品」から数えた一覧（<a href="/about">記録の作り方</a>）</p>
+  <div class="answer">
+    <p><b>{ym(m.month)}にデビュー</b>{future ? '（予定を含む）' : ''}した新人は <b>{m.count}人</b>{partial ? <span class="code">{Number(TODAY.slice(8, 10))}日時点で発売・予約が出ている人数（前の月 {m.prev}人）</span> : m.prev != null && <span class="code">前の月 {m.prev}人・{diff(m.count, m.prev)}</span>}</p>
+    <p><b>いちばん多いメーカー</b>は {m.makers[0].name}（{m.makers[0].n}人）<span class="code">デビュー作を出したメーカー {m.makers.length}社</span></p>
+    {top3.length > 0 && <p><b>人気の上位</b>は {top3.map((r) => r.actress.name).join('・')}<span class="code">FANZA の人気順・{jp(TODAY)} 時点</span></p>}
+  </div>
   <p class="lead">人気順。表紙を押すとサンプル動画。</p>
 
   <div class="covers">
-    {[...m.rows].filter((r) => !r.school).sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9) || b.date.localeCompare(a.date)).map((r, i) => <Cover work={r} primary={i < 2} link={linked.has(r.cid)} label={i < 3 ? `人気${i + 1}位` : undefined} sub={`${r.actress.name}${r.actress.height ? `（${r.actress.height}cm${r.actress.cup ? `・${r.actress.cup}` : ''}）` : ''}`} />)}
+    {[...m.rows].filter((r) => !r.school).sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9) || b.date.localeCompare(a.date)).map((r, i) => <Cover work={r} primary={i < 2} link={linked.has(r.cid)} label={i < 3 ? `人気${i + 1}位` : undefined} sub={`${r.actress.name}${info(r) ? `（${info(r)}）` : ''}・${r.maker}`} />)}
   </div>
 
   <h2>この月の記録</h2>
   <dl class="facts">
     <div class="is-key"><dt>デビューした人数</dt><dd>{m.count}人</dd></div>
-    <div><dt>前の月から</dt><dd style="font-size:15px">{m.prev != null ? diff(m.count, m.prev) : '－'}</dd></div>
+    <div><dt>前の月から</dt><dd style="font-size:15px">{partial ? '月の途中' : m.prev != null ? diff(m.count, m.prev) : '－'}</dd></div>
     <div><dt>デビュー作を出したメーカー</dt><dd>{m.makers.length}社</dd></div>
     <div><dt>いちばん多いメーカー</dt><dd style="font-size:15px">{m.makers[0].name}<small>（{m.makers[0].n}人）</small></dd></div>
     {avgHeight && <div><dt>身長の平均</dt><dd>{avgHeight}cm<small>（{heights.length}人）</small></dd></div>}
@@ -64,8 +76,8 @@ const description = `${ym(m.month)}にFANZAでデビュー作が${future ? '発�
             <td class="n">{Number(r.date.slice(5, 7))}/{Number(r.date.slice(8, 10))}</td>
             <td>
               <b>{actressById.has(r.actress.id) ? <a href={`/actress/${r.actress.id}`}>{r.actress.name}</a> : r.actress.name}</b>
-              <span class="muted small">{[r.actress.height ? `${r.actress.height}cm` : '', r.actress.cup ? `${r.actress.cup}カップ` : ''].filter(Boolean).join('・')}</span>
-              <br /><span class="small">{r.maker}</span>
+              <span class="muted small">{info(r)}</span>
+              <br /><span class="small">{r.maker}・{code(r.cid)}</span>
               {r.nextDate && <><br /><span class="tag tag--next">次の作品 {jp(r.nextDate).replace(/^\d+年/, '')}</span></>}
             </td>
             <td class="n">{r.date > TODAY ? '－' : `${r.after}本`}</td>

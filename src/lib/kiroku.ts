@@ -2,6 +2,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SITE } from '../site';
+// @ts-ignore 品番（検索される形）
+import { codeOf } from '../../scripts/lib/code.mjs';
+// @ts-ignore
+import { SCHOOL_RE, schoolish } from '../../scripts/lib/kiroku.mjs';
+// メーカー名などの表示用：学校を連想させる語を含むときは出さない
+export const safe = (text = ''): string => (schoolish(text) ? '' : text);
+// 学校を連想させる文字（JK など）を含む品番は出さない（lint-dist と同じ式）
+export const code = (cid: string): string => { const c = codeOf(cid); return SCHOOL_RE.test(c) ? '品番は省略' : c; };
 
 export interface Row {
   cid: string; title: string; date: string; maker: string; label: string;
@@ -65,9 +73,12 @@ export const monthly = data.monthly;
 export const seriesByReviews = data.series.filter((x) => x.reviewRank).sort((a, b) => a.reviewRank! - b.reviewRank!);
 export const actressesByReviews = data.actresses.filter((x) => x.reviewRank).sort((a, b) => a.reviewRank! - b.reviewRank!);
 // 女優のプロフィール写真（DMM の女優検索の画像・pics.dmm.co.jp）。無い・NOW PRINTING は出さない
-const profilePhotos: Record<string, { image?: string }> = (() => {
+const profilePhotos: Record<string, Record<string, string>> = (() => {
   try { return JSON.parse(readFileSync(join(process.cwd(), 'data/actresses.json'), 'utf8')).actresses ?? {}; } catch { return {}; }
 })();
+// プロフィール（DMM 女優検索 API のまま。空の項目は持っていない）
+export interface Profile { ruby?: string; bust?: string; cup?: string; waist?: string; hip?: string; height?: string; birthday?: string; blood?: string; hobby?: string; pref?: string; image?: string }
+export const profileOf = (id?: string | null): Profile => (id ? (profilePhotos[id] as Profile) ?? {} : {});
 export const photoOf = (id?: string | null) => {
   const img = id ? profilePhotos[id]?.image : undefined;
   return img && !/nowprinting|printing/i.test(img) ? img : undefined;
