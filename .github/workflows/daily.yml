@@ -9,9 +9,15 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'daily（毎日・全件）／ full（全件）／ quick（直近だけ）'
+        description: 'daily（毎日・全件）／ full（全件）／ quick（直近だけ）／ ledger（取得も公開もしない。台帳と控えだけ）'
         default: daily
+      attempt:
+        description: 何回目か（失敗したら別の実行機で自動でやり直す・3回まで）
+        default: "1"
 concurrency: daily
+permissions:
+  contents: read
+  actions: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,15 +36,20 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
-          ssh-keyscan "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+          scripts/retry.sh sh -c 'ssh-keyscan -T 20 "$0" > /tmp/kh && [ -s /tmp/kh ]' "${{ secrets.DEPLOY_HOST }}"
+          cat /tmp/kh >> ~/.ssh/known_hosts
+          echo "${{ secrets.BACKUP_KEY }}" > ~/.ssh/id_backup
+          chmod 600 ~/.ssh/id_backup
       - name: 保管データを取得
-        run: rsync -az -e "ssh -i ~/.ssh/id_deploy" "$REMOTE:avtaizen-data/" data/
+        run: scripts/retry.sh rsync -az -e "ssh -i ~/.ssh/id_deploy" "$REMOTE:avtaizen-data/" data/
       - name: APIから取得
+        if: inputs.mode != 'ledger'
         run: node scripts/fetch.mjs ${{ inputs.mode || 'daily' }}
         env:
           DMM_API_ID: ${{ secrets.DMM_API_ID }}
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
       - name: 記載の無い作品の女優名（ファンの投稿サイト × DMM 女優検索・保管データに identify.json があるときだけ・失敗しても止めない）
+        if: inputs.mode != 'ledger'
         continue-on-error: true
         timeout-minutes: 35
         # 全件取得（identify.yml）の途中は動かさない・書き戻さない（あちらの続きを消さないため）
@@ -48,6 +59,7 @@ jobs:
           DMM_API_ID: ${{ secrets.DMM_API_ID }}
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
       - name: 女優のプロフィール（DMM 女優検索 API・7日おきに全件、ほかの日は足りない女優だけ・失敗しても止めない）
+        if: inputs.mode != 'ledger'
         continue-on-error: true
         timeout-minutes: 20
         run: node scripts/actresses.mjs
@@ -55,20 +67,32 @@ jobs:
           DMM_API_ID: ${{ secrets.DMM_API_ID }}
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
       - name: Search Console の数字を保存（ログには出さない・失敗しても公開は続ける）
+        if: inputs.mode != 'ledger'
         continue-on-error: true
         run: |
           pip install --quiet google-api-python-client google-auth
           python3 scripts/gsc.py 7
         env:
           GSC_KEY: ${{ secrets.GSC_KEY }}
+      # 12-17 長く残す台帳。失敗しても保管と公開は進め、最後に失敗として知らせる（台帳に写せていない日の控えは fetch.mjs が消さない）
+      - name: 変わった所だけを台帳に足す（作品・女優。14日で消える控えの代わり）
+        id: ledger
+        continue-on-error: true
+        run: |
+          node scripts/ledger.mjs
+          scripts/retry.sh rsync -az -e "ssh -i ~/.ssh/id_deploy" data/ledger "$REMOTE:avtaizen-data/"
       - name: データを保管
+        id: store
+        if: inputs.mode != 'ledger'
         run: |
           if node scripts/identify_busy.mjs; then EX="--exclude identify.json"; else EX=""; fi
-          rsync -az --delete $EX -e "ssh -i ~/.ssh/id_deploy" data/ "$REMOTE:avtaizen-data/"
+          scripts/retry.sh rsync -az --delete $EX -e "ssh -i ~/.ssh/id_deploy" data/ "$REMOTE:avtaizen-data/"
       - name: フォームの「名前の削除」の依頼を取得（無ければ空・ログに中身を出さない）
+        if: inputs.mode != 'ledger'
         run: rsync -az -e "ssh -i ~/.ssh/id_deploy" "$REMOTE:avtaizen-contact/remove.txt" data/identify_remove.txt || touch data/identify_remove.txt
       # ---- 12-12〜 AV大全「つながりと記録」の公開（ここから下は失敗しても上の保管には響かない）
       - name: 過去分の記録（女優・シリーズの全期間。7日より古いものだけ取り直す・時間で打ち切る）
+        if: inputs.mode != 'ledger'
         continue-on-error: true
         timeout-minutes: 40
         run: |
@@ -79,12 +103,33 @@ jobs:
           DMM_API_ID: ${{ secrets.DMM_API_ID }}
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
       - name: 過去分を保管
-        if: always()
+        if: always() && inputs.mode != 'ledger'
         run: rsync -az -e "ssh -i ~/.ssh/id_deploy" data/history/ "$REMOTE:avtaizen-data/history/"
       - name: 記録の計算とビルド（検査で外れたら公開しない）
+        if: inputs.mode != 'ledger'
         run: npm run build
       - name: 公開（Cloudflare Workers）
+        if: inputs.mode != 'ledger'
         run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: 別の場所にも控えを置く（非公開リポジトリ・月曜と手動のとき・失敗しても公開には響かない）
+        id: backup
+        if: steps.ledger.outcome == 'success'
+        continue-on-error: true
+        run: |
+          if [ "$(TZ=Asia/Tokyo date +%u)" = 1 ] || [ "${{ inputs.mode }}" = ledger ]; then scripts/backup.sh; else echo "今日は控えの日ではない（月曜）"; fi
+      - name: 保管まで行けなかったら別の実行機でやり直す（3回まで。mixhost が実行機の IP によってつながらないことがある）
+        if: failure() && steps.store.outcome != 'success' && inputs.attempt != '3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEXT: ${{ inputs.attempt == '2' && '3' || '2' }}
+        run: |
+          sleep 120
+          gh workflow run daily.yml --repo "${{ github.repository }}" --ref main -f mode="${{ inputs.mode || 'daily' }}" -f attempt="$NEXT"
+      - name: 台帳か控えに失敗していたら知らせる
+        if: always() && (steps.ledger.outcome == 'failure' || steps.backup.outcome == 'failure')
+        run: |
+          echo "台帳 ${{ steps.ledger.outcome }}・控え ${{ steps.backup.outcome }}"
+          exit 1

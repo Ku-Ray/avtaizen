@@ -9,6 +9,7 @@ import { gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import { slugFor } from './lib/code.mjs';
 import { openPrices, recordPrices } from './lib/prices.mjs';
+import { canDrop } from './ledger.mjs';
 
 const ENDPOINT = 'https://api.dmm.com/affiliate/v3/ItemList';
 const HITS = 100;
@@ -216,9 +217,9 @@ async function main() {
   const changed = recordPrices(prices, works.filter((work) => fetchedCids.has(work.cid)), today);
   prices.close();
   console.log(`価格の記録：${fetchedCids.size}件・値が変わった ${changed}件`);
-  // その日のデータの控え。14日分だけ残す（サーバーの容量）
+  // その日のデータの控え。14日分だけ残す（サーバーの容量）。長く残す台帳（ledger.mjs）に写していない日は消さない
   writeFileSync(`data/archive/${today}.json.gz`, gzipSync(JSON.stringify(works)));
-  for (const file of readdirSync('data/archive').filter((name) => name.endsWith('.json.gz')).sort().slice(0, -14)) rmSync(`data/archive/${file}`);
+  for (const file of readdirSync('data/archive').filter((name) => name.endsWith('.json.gz')).sort().slice(0, -14)) if (canDrop(file.slice(0, 10))) rmSync(`data/archive/${file}`);
   console.log(`${mode}：取得 ${fetched}件・保存 ${works.length}件（${since}〜）`);
 }
 
